@@ -130,15 +130,17 @@ function read(event, kind) {
         await assess(list[0], incoming.value.score !== null),
       );
     } else {
-      const batch = new Map();
+      const batch = new Map(),
+        failed = [];
       for (const f of list) {
         try {
           const p = await assess(f);
           batch.set(p.hash, p);
         } catch (e) {
-          throw Error(`${f.name}: ${e.message}`);
+          failed.push(`${f.name}: ${e.message}`);
         }
       }
+      if (!batch.size) throw Error(failed.join("\n"));
       save({
         files: [
           ...batch.values(),
@@ -147,6 +149,10 @@ function read(event, kind) {
       });
       selected.value = files.value[0].hash;
       query.value = "";
+      if (failed.length)
+        throw Error(
+          `${failed.length} of ${list.length} files were not imported.\n${failed.join("\n")}`,
+        );
     }
   });
 }
