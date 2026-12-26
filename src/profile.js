@@ -203,6 +203,14 @@ export function offer(input) {
   };
 }
 
+// Presentation only: explains an unscored CSV without changing its profile.
+export function unscored({ name, bytes, scores }) {
+  if (scores || !name.toLowerCase().endsWith(".csv")) return "";
+  return bytes > tableLimit
+    ? "No quality score: this CSV is over the 8 MiB scoring limit. Its fingerprint still works for offers and delivery checks. Split the table to score it."
+    : "No quality score: this CSV could not be read as a table. Its fingerprint still works. Import it on this desktop to see what to fix.";
+}
+
 export function matches(listing, profile) {
   return ["hash", "count", "columns", "score", "bytes"].every(
     (key) => listing[key] === profile[key],
