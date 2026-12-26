@@ -231,6 +231,7 @@ try {
     mimeType: "application/json",
     buffer: clipOffer,
   });
+  await page.getByRole("heading", { name: "Broken clip" }).waitFor();
   await input.last().setInputFiles(clip);
   await page.getByText(/statistics match/).waitFor();
   // A webview that never reports metadata falls back after the timeout without
