@@ -26,7 +26,15 @@ For example, a coastal research team can send field notes from a phone, check a 
 
 ## First run
 
-1. [Build from source](#development), then choose **Import files**. Try the included [sample CSV](examples/observations.csv).
+Download **2.0.0-alpha.2** for your desktop. These installers are unsigned. Check the [SHA-256 checksums](https://github.com/ipto-ai/dmt/releases/download/v2.0.0-alpha.2/SHA256SUMS) before installing.
+
+| Platform | Installer |
+| --- | --- |
+| Windows x64 | [EXE](https://github.com/ipto-ai/dmt/releases/download/v2.0.0-alpha.2/windows-x64-dmt_2.0.0-alpha.2_x64-setup.exe) · [MSI](https://github.com/ipto-ai/dmt/releases/download/v2.0.0-alpha.2/windows-x64-dmt_2.0.0-alpha.2_x64_en-US.msi) |
+| macOS | [Apple Silicon](https://github.com/ipto-ai/dmt/releases/download/v2.0.0-alpha.2/macos-arm64-dmt_2.0.0-alpha.2_aarch64.dmg) · [Intel](https://github.com/ipto-ai/dmt/releases/download/v2.0.0-alpha.2/macos-x64-dmt_2.0.0-alpha.2_x64.dmg) |
+| Linux x64 | [AppImage](https://github.com/ipto-ai/dmt/releases/download/v2.0.0-alpha.2/linux-x64-dmt_2.0.0-alpha.2_amd64.AppImage) · [Debian package](https://github.com/ipto-ai/dmt/releases/download/v2.0.0-alpha.2/linux-x64-dmt_2.0.0-alpha.2_amd64.deb) |
+
+1. Open dmt or [build from source](#development), then choose **Import files**. Try the included [sample CSV](examples/observations.csv).
 2. Select a file to inspect its size, available measurements and SHA-256 fingerprint. Byte-identical imports share one library entry.
 3. For an optional second opinion, choose **Mullama review** and select a trusted local GGUF text model. dmt loads it in-process and asks for two checks based on the profile. The prompt excludes filenames, hashes and raw content. Generated advice can be wrong and never changes the score.
 4. Review consent, ownership, location metadata and private information. Choose **Create offer** only for material you can license.
@@ -82,6 +90,22 @@ Offers are unsigned. Confirm the seller's identity, rights and the original fing
 ## Roadmap: personal data sales
 
 The [mobile seller journey](https://github.com/ipto-ai/dmt-mobile/blob/main/PERSONAL-DATA.md) and [desktop responsibilities](docs/personal-data.md) describe a proposed way to sell a reviewed summary, such as weekly spending totals, while keeping source receipts private. Planned work covers consent, redaction, buyer requests, pricing, sandbox payments, receipts and withdrawal. The current alpha supports direct offers and local verification only.
+
+## npm packages
+
+With Node.js 22+, install directly from the public release. No GitHub login is required.
+
+```sh
+# @ipto-ai/dmt downloads and verifies an installer without running it.
+npm install -g https://github.com/ipto-ai/dmt/releases/download/v2.0.0-alpha.2/ipto-ai-dmt-2.0.0-alpha.2.tgz
+dmt --help
+dmt
+
+# @ipto-ai/dmt-profile exports assess, offer and matches for JavaScript projects.
+npm install https://github.com/ipto-ai/dmt/releases/download/v2.0.0-alpha.2/ipto-ai-dmt-profile-2.0.0-alpha.2.tgz
+```
+
+[Package checksums](https://github.com/ipto-ai/dmt/releases/download/v2.0.0-alpha.2/npm-SHA256SUMS) · [Profiling example](packages/dmt-profile/README.md)
 
 ## Development
 

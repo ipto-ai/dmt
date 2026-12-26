@@ -69,7 +69,9 @@ export function screen(d) {
     !d ||
     typeof d !== "object" ||
     d.version !== eligibilityVersion ||
-    (d.contains !== undefined && !Array.isArray(d.contains))
+    (d.contains !== undefined &&
+      (!Array.isArray(d.contains) ||
+        d.contains.some((tag) => !prohibitedCategories.includes(tag))))
   )
     return decide(["invalid-declaration"]);
   if (d.selection !== undefined && d.selection !== "explicit")

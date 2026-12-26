@@ -100,6 +100,8 @@ test("malformed declarations are refused without echoing input", () => {
     "diary",
     { ...diary, version: 2 },
     { ...diary, contains: "minor" },
+    { ...diary, contains: ["unrecognized"] },
+    { ...diary, contains: [null] },
   ]) {
     const r = screen(d);
     assert.deepEqual(
