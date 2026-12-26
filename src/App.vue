@@ -362,7 +362,7 @@ function remove(item) {
             </div>
             <div class="stats" v-if="current.scores">
               <div v-for="(metric, i) in metrics" :key="metric" class="metric">
-                <div>
+                <div :id="`metric-${i}`">
                   <component :is="[Boxes, CopyCheck, Columns3][i]" />{{
                     metric
                   }}
@@ -372,7 +372,11 @@ function remove(item) {
                   >{{ fmt(current[["missing", "duplicates", "irregular"][i]]) }}
                   {{ ["missing cells", "duplicates", "uneven rows"][i] }}</span
                 >
-                <progress max="100" :value="current.scores[i]" />
+                <progress
+                  max="100"
+                  :value="current.scores[i]"
+                  :aria-labelledby="`metric-${i}`"
+                />
               </div>
             </div>
             <details v-if="current.scores">

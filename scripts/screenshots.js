@@ -2,6 +2,7 @@ import { chromium } from "playwright-core";
 import { preview } from "vite";
 import { mkdir, readFile } from "node:fs/promises";
 import assert from "node:assert/strict";
+import { metrics } from "../src/profile.js";
 
 const server = await preview({ preview: { host: "127.0.0.1", port: 0 } });
 const browser = await chromium.launch({
@@ -127,6 +128,21 @@ try {
   await page.getByRole("button", { name: "Create offer" }).waitFor();
   await page.mouse.move(0, 0);
   await shot("library");
+  // Each metric bar is named by its metric and exposes the displayed percent.
+  const checkMeters = async (file) => {
+    await page.getByRole("button", { name: file }).click();
+    await page.getByRole("heading", { name: file }).waitFor();
+    for (const metric of metrics) {
+      const bar = page.getByRole("progressbar", { name: metric, exact: true });
+      const shown = await page
+        .locator(".metric", { has: bar })
+        .locator("strong")
+        .textContent();
+      assert.equal(`${await bar.evaluate((e) => e.value)}%`, shown);
+    }
+  };
+  await checkMeters("Harbor traffic.csv");
+  await checkMeters("Wind observations.csv");
   await input.setInputFiles({
     name: "Voice note.m4a",
     mimeType: "audio/mp4",
@@ -147,6 +163,7 @@ try {
   await click("Remove selected profile");
   await input.setInputFiles("src-tauri/icons/32x32.png");
   await page.getByText(/32 × 32 pixels/).waitFor();
+  assert.equal(await page.getByRole("progressbar").count(), 0);
   await click("Create offer");
   await page.getByLabel("Price").fill("2.50");
   await page.getByLabel("Seller contact").fill("photos@example.org");
