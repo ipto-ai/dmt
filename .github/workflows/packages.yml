@@ -44,3 +44,34 @@ jobs:
             fi
             test "$(npm view "$spec" dist.shasum)" = "$(sha1sum "$file" | cut -d' ' -f1)"
           done
+  downloads:
+    needs: publish
+    runs-on: ubuntu-latest
+    permissions:
+      packages: read
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          registry-url: https://npm.pkg.github.com
+          scope: '@ipto-ai'
+      - name: Make verified npm archives available without registry credentials
+        env:
+          NODE_AUTH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(node -p "require('./package.json').version")
+          for name in dmt dmt-profile; do
+            gh api "orgs/ipto-ai/packages/npm/$name" --jq '[.name,.visibility,.html_url]'
+            npm pack "@ipto-ai/$name@$version"
+          done
+          sha256sum *.tgz > npm-SHA256SUMS
+          for file in *.tgz npm-SHA256SUMS; do
+            if ! gh release view "v$version" --json assets --jq '.assets[].name' | grep -Fxq "$file"; then
+              gh release upload "v$version" "$file"
+            fi
+          done
