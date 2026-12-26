@@ -13,7 +13,7 @@ Approval to collect, permission to list an offer, authorization to disclose a sp
 ## Pilot rules
 
 - Design and test with fabricated records. Require authenticated, encrypted transport and device-specific authorization before enabling personal data workflows. The current upload link cannot authorize any commercial action.
-- Start with consenting adults and low-risk summaries. Exclude minors' data, other people's private correspondence, precise location traces, health data, biometrics, IDs, secrets and financial account data. If ownership or permission is unclear, block sale.
+- Start with consenting adults and low-risk summaries. Exclude minors' data, other people's private correspondence, precise location traces, health data, biometrics, IDs, secrets and financial account data. If ownership or permission is unclear, block sale. See the [eligibility rules](eligibility.md).
 - Keep originals local. Do not include raw content, local paths, stable personal identifiers or private profile statistics in public listings, diagnostics or model prompts. Treat derived data as potentially identifying.
 - No real-money pilot until jurisdiction, lawful basis, seller and buyer eligibility, processor responsibilities, prohibited uses, payout handling and deletion obligations have been reviewed. Avoid advertising legal compliance or irreversible anonymization.
 - A pilot must demonstrate declined consent, expired terms, loss of connectivity, duplicate requests, failed payment, withdrawal and deletion. Each stage needs a working refusal path before the next stage can release data.
