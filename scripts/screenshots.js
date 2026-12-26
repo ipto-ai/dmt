@@ -67,6 +67,32 @@ try {
   await click("Save offer");
   await page.getByText("Export offer").waitFor();
   await shot("offers");
+  // Removing one of two identical offers needs confirmation.
+  const listings = () =>
+    page.evaluate(() => JSON.parse(localStorage["dmt.workspace.v1"]).offers);
+  const [original] = await listings();
+  await page.evaluate(() => {
+    const saved = JSON.parse(localStorage["dmt.workspace.v1"]);
+    saved.offers.push({ ...saved.offers[0] });
+    localStorage["dmt.workspace.v1"] = JSON.stringify(saved);
+  });
+  await page.reload();
+  await click("Offers");
+  await click("Remove…");
+  await page.getByRole("dialog").getByText(original.title).waitFor();
+  assert.equal(
+    await page.evaluate(() => document.activeElement.textContent),
+    "Keep offer",
+  );
+  await click("Keep offer");
+  await click("Remove…");
+  await page.keyboard.press("Escape");
+  assert.deepEqual(await listings(), [original, original]);
+  await click("Remove…");
+  await click("Remove offer");
+  await page.reload();
+  assert.deepEqual(await listings(), [original]);
+  await click("Offers");
   const downloaded = page.waitForEvent("download");
   await click("Export offer");
   const data = await readFile(await (await downloaded).path());

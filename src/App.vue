@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref } from "vue";
+import { computed, nextTick, ref } from "vue";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import {
   Database,
@@ -78,6 +78,8 @@ const editor = ref(null),
   incoming = ref(null),
   result = ref(null);
 const advice = ref({});
+const remover = ref(null),
+  removing = ref(null);
 const fmt = (n) => n.toLocaleString("en-US");
 const price = (o) =>
   (o.usdCents / 100).toLocaleString("en-US", {
@@ -194,6 +196,15 @@ function review() {
       (await invoke("review", { profile: JSON.stringify(stats) })) ||
       "Model returned no guidance.";
   });
+}
+async function askRemove(item) {
+  removing.value = item;
+  await nextTick();
+  remover.value.showModal();
+}
+function confirmRemove() {
+  remove(removing.value);
+  remover.value.close();
 }
 function remove(item) {
   run(() => {
@@ -465,8 +476,8 @@ function remove(item) {
           <div class="row actions" v-if="page === 1">
             <button @click="download(o)" :disabled="busy" class="primary">
               <Download /> Export offer</button
-            ><button @click="remove(o)" :disabled="busy">
-              <Trash2 /> Remove
+            ><button @click="askRemove(o)" :disabled="busy">
+              <Trash2 /> Remove…
             </button>
           </div>
           <div v-else class="row actions">
@@ -542,5 +553,23 @@ function remove(item) {
         ><button class="primary">Save offer</button>
       </div>
     </form>
+  </dialog>
+  <dialog ref="remover" aria-labelledby="remove-title" @close="removing = null">
+    <template v-if="removing">
+      <h2 id="remove-title">Remove this offer?</h2>
+      <p>
+        <strong>{{ removing.title }}</strong> · {{ price(removing) }} USD ·
+        {{ removing.license }}
+      </p>
+      <p class="terms">{{ removing.terms }}</p>
+      <p>
+        This removes the listing from this device only. Copies you exported and
+        licenses you already granted are not affected.
+      </p>
+      <div class="row actions">
+        <button autofocus @click="remover.close()">Keep offer</button>
+        <button @click="confirmRemove"><Trash2 /> Remove offer</button>
+      </div>
+    </template>
   </dialog>
 </template>
