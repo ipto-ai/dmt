@@ -81,6 +81,11 @@ const filtered = computed(() =>
     x.name.toLowerCase().includes(query.value.toLowerCase()),
   ),
 );
+const search = ref(null);
+function clearSearch() {
+  query.value = "";
+  search.value?.focus();
+}
 const editor = ref(null),
   draft = ref({}),
   incoming = ref(null),
@@ -434,6 +439,7 @@ function remove(item) {
                 type="search"
                 placeholder="Search datasets"
                 aria-label="Search datasets"
+                ref="search"
                 v-model="query"
               />
             </div>
@@ -467,7 +473,10 @@ function remove(item) {
                 }}</span
               ><ChevronRight />
             </button>
-            <p v-if="!filtered.length">No matching datasets.</p>
+            <p v-if="!filtered.length">
+              No matching datasets.
+              <button class="quiet" @click="clearSearch">Clear search</button>
+            </p>
           </div>
           <button class="quiet" :disabled="busy" @click="remove(current)">
             <Trash2 /> Remove selected profile · keeps files and offers

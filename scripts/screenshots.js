@@ -129,6 +129,25 @@ try {
   await page.getByRole("button", { name: "Create offer" }).waitFor();
   await page.mouse.move(0, 0);
   await shot("library");
+  // Clearing a search from the empty result restores every entry and focus.
+  const rows = page.locator(".list button.grid");
+  const names = () => rows.locator("strong").allInnerTexts();
+  const order = await names();
+  const chosen = await page.locator(".list .chosen strong").innerText();
+  const search = page.getByLabel("Search datasets");
+  await search.fill("absent diary entry");
+  await page.getByText("No matching datasets.").waitFor();
+  await search.blur();
+  await click("Clear search");
+  assert.equal(await search.inputValue(), "");
+  assert(await search.evaluate((e) => e === document.activeElement));
+  assert.deepEqual(await names(), order);
+  assert.equal(await page.locator(".list .chosen strong").innerText(), chosen);
+  await click("Offers");
+  await click("Library");
+  assert.deepEqual(await names(), order);
+  assert.equal(await page.locator(".list .chosen strong").innerText(), chosen);
+
   // Each metric bar is named by its metric and exposes the displayed percent.
   const checkMeters = async (file) => {
     await page.getByRole("button", { name: file }).click();
