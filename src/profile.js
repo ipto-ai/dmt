@@ -71,7 +71,7 @@ const notUtf8 = () =>
     "This CSV is not UTF-8 text. Export it again as “CSV UTF-8”, then import it.",
     "encoding",
   );
-function checkHeader(header, rows) {
+export function checkHeader(header, rows) {
   if (!header)
     throw csvError(
       "This CSV is empty. Add a row of column names and at least one record.",
@@ -102,6 +102,34 @@ function checkHeader(header, rows) {
     );
 }
 
+// Shared by scoring and `dmt check`, so both read a table the same way.
+export function readRows(bytes, { row: onRow = () => {} } = {}) {
+  let text;
+  try {
+    text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  } catch {
+    throw notUtf8();
+  }
+  if (text.includes("\0")) throw notUtf8();
+  const data = [];
+  let cells = 0;
+  Papa.parse(text, {
+    delimiter: ",",
+    skipEmptyLines: true,
+    step({ data: row, errors }) {
+      if (errors.length)
+        throw csvError(
+          "A quoted value is not closed correctly. Close each quoted value and double any quotation marks inside it.",
+          errors[0].code,
+        );
+      cells += row.length;
+      onRow(row.length, cells, data.length);
+      data.push(row);
+    },
+  });
+  return data;
+}
+
 export async function assess(
   file,
   table = file.name.toLowerCase().endsWith(".csv") && file.size <= tableLimit,
@@ -124,31 +152,12 @@ export async function assess(
       columns: null,
     };
   if (file.size > tableLimit) throw Error("CSV scoring is limited to 8 MiB.");
-  let text;
-  try {
-    text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
-  } catch {
-    throw notUtf8();
-  }
-  if (text.includes("\0")) throw notUtf8();
-  const data = [];
-  let cells = 0;
-  Papa.parse(text, {
-    delimiter: ",",
-    skipEmptyLines: true,
-    step({ data: row, errors }) {
-      if (errors.length)
-        throw csvError(
-          "A quoted value is not closed correctly. Close each quoted value and double any quotation marks inside it.",
-          errors[0].code,
-        );
-      cells += row.length;
-      if (row.length > 256 || cells > 1000256 || data.length > 100000)
+  const [header, ...rows] = readRows(bytes, {
+    row(width, cells, count) {
+      if (width > 256 || cells > 1000256 || count > 100000)
         throw Error("CSV exceeds scoring limits.");
-      data.push(row);
     },
   });
-  const [header, ...rows] = data;
   checkHeader(header, rows);
   if (
     rows.length > 100000 ||

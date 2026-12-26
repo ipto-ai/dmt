@@ -5,6 +5,8 @@ See the [contributor roadmap](docs/contributor-roadmap.md) for tasks grouped by 
 Use the [setup instructions](README.md#development). Work in a branch and send a pull request with the behavior change, test results and screenshots for UI changes. Use synthetic fixtures. Never attach private datasets, model weights, real offers or live mobile QR codes.
 
 - `src/profile.js`: file fingerprinting, CSV scoring and the offer contract. Add tests for format changes; keep existing exported offers readable.
+- `src/check.js`: the findings behind `dmt check`. A new finding needs one test that triggers it and one ordinary table that does not. Never put cell contents in a finding.
+- `src/check-command.js`: arguments, printed and saved reports, and exit codes.
 - `src/App.vue`, `src/Mobile.vue`: desktop library, verification and mobile session controls.
 - `src-tauri/src/main.rs`: native dialogs and embedded Mullama. Keep inference opt-in.
 - `src-tauri/src/mobile.rs`: network session, upload limits and approval. The phone cannot choose save paths or publish offers.
