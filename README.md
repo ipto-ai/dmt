@@ -1,8 +1,7 @@
 <div align="center">
   <img src="mark.svg" width="88" alt="">
   <h1>dmt</h1>
-  <p><strong>The desktop workspace for the <a href="https://www.ipto.ai">IPTO data network</a>.</strong></p>
-  <p>Collect data from your devices, check its quality and decide what to license.</p>
+  <p><strong>Collect data from your devices, check its quality and decide what to license.</strong></p>
   <p>Created by <strong>IPTO</strong> · <a href="LICENSE">MIT licensed</a></p>
   <p>
     <a href="#first-run">First run</a> ·
@@ -56,6 +55,10 @@ The score is the rounded arithmetic mean of three percentages: filled cells with
 
 The score says nothing about accuracy, representativeness, ownership or market value. A complete table can still contain incorrect data.
 </details>
+
+## Train on a verified delivery
+
+When you have permission for local training, use [RL-studio](https://github.com/ipto-ai/RL-studio) to test how an agent handles new examples. Remove identifying details before creating an offer. Select **Import data → Verify a DMT delivery** in RL-studio, choose your observation and action columns, then open the original labeled file and its matching offer. Verification alone grants no training rights.
 
 ## dmt-mobile
 
