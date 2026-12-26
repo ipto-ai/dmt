@@ -32,6 +32,9 @@ async function inspect(file, bytes) {
   const element = document.createElement(
     type === "Photo" ? "img" : type.toLowerCase(),
   );
+  // Media the webview cannot decode reports an unavailable duration instead of
+  // omitting it; the fingerprint is computed from the bytes either way.
+  const unavailable = type === "Photo" ? {} : { seconds: null };
   const url = URL.createObjectURL(file);
   try {
     return await new Promise((resolve) => {
@@ -39,8 +42,8 @@ async function inspect(file, bytes) {
         clearTimeout(timer);
         resolve({ type, ...metadata });
       };
-      const timer = setTimeout(() => done({}), 4000);
-      element.onerror = () => done({});
+      const timer = setTimeout(() => done(unavailable), 4000);
+      element.onerror = () => done(unavailable);
       element.onload = () =>
         done({ width: element.naturalWidth, height: element.naturalHeight });
       element.preload = "metadata";
@@ -49,9 +52,9 @@ async function inspect(file, bytes) {
           ...(element.videoWidth
             ? { width: element.videoWidth, height: element.videoHeight }
             : {}),
-          ...(Number.isFinite(element.duration)
-            ? { seconds: Math.round(element.duration * 10) / 10 }
-            : {}),
+          seconds: Number.isFinite(element.duration)
+            ? Math.round(element.duration * 10) / 10
+            : null,
         });
       element.src = url;
     });

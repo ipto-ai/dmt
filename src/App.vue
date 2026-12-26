@@ -63,9 +63,10 @@ const fileIcon = (f) =>
     : { Photo: Image, Video: Film, Audio: Music, Text: FileText }[f.type] ||
       FileIcon;
 async function receive(file) {
+  const before = selected.value;
   const p = await assess(file).catch(() => assess(file, false));
   save({ files: [p, ...files.value.filter((f) => f.hash !== p.hash)] });
-  selected.value = p.hash;
+  if (selected.value === before) selected.value = p.hash;
 }
 const page = ref(0),
   query = ref(""),
@@ -139,6 +140,8 @@ function read(event, kind) {
         await assess(list[0], incoming.value.score !== null),
       );
     } else {
+      // A slow media inspection must not replace a selection made meanwhile.
+      const before = selected.value;
       const batch = new Map(),
         failed = [];
       for (const f of list) {
@@ -156,7 +159,7 @@ function read(event, kind) {
           ...files.value.filter((x) => !batch.has(x.hash)),
         ],
       });
-      selected.value = files.value[0].hash;
+      if (selected.value === before) selected.value = files.value[0].hash;
       query.value = "";
       if (failed.length)
         throw Error(
@@ -401,6 +404,9 @@ function remove(item) {
                 </template>
                 <template v-if="current.seconds != null"
                   >{{ current.seconds }} seconds ·
+                </template>
+                <template v-else-if="current.seconds === null"
+                  >Duration unavailable ·
                 </template>
                 <template v-if="current.lines"
                   >{{ fmt(current.lines) }} lines ·

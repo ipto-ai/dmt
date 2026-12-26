@@ -3,6 +3,7 @@ import { preview } from "vite";
 import { mkdir, readFile } from "node:fs/promises";
 import assert from "node:assert/strict";
 import { metrics } from "../src/profile.js";
+import { createHash } from "node:crypto";
 
 const server = await preview({ preview: { host: "127.0.0.1", port: 0 } });
 const browser = await chromium.launch({
@@ -183,6 +184,66 @@ try {
   await page.getByRole("heading", { name: "32x32" }).waitFor();
   await input.last().setInputFiles("src-tauri/icons/32x32.png");
   await page.getByText(/statistics match/).waitFor();
+  // An intentionally invalid container keeps this independent of installed codecs.
+  const clip = {
+    name: "Broken clip.mp4",
+    mimeType: "video/mp4",
+    buffer: Buffer.from("not a media container"),
+  };
+  await click("Library");
+  await input.setInputFiles(clip);
+  await page.getByRole("heading", { name: clip.name }).waitFor();
+  await page.getByText(/Duration unavailable/).waitFor();
+  await page
+    .getByText(createHash("sha256").update(clip.buffer).digest("hex"))
+    .waitFor();
+  await click("Create offer");
+  await page.getByLabel("Price").fill("1");
+  await page.getByLabel("Seller contact").fill("clips@example.org");
+  await page.getByLabel("Usage and delivery").fill("Synthetic test fixture");
+  await page.getByRole("checkbox").check();
+  await click("Save offer");
+  const clipDownload = page.waitForEvent("download");
+  await click("Export offer");
+  const clipOffer = await readFile(await (await clipDownload).path());
+  await click("Verify delivery");
+  await input.first().setInputFiles({
+    name: "clip.json",
+    mimeType: "application/json",
+    buffer: clipOffer,
+  });
+  await input.last().setInputFiles(clip);
+  await page.getByText(/statistics match/).waitFor();
+  // A webview that never reports metadata falls back after the timeout without
+  // replacing a profile selected while the inspection was pending.
+  await click("Library");
+  await page.evaluate(() => {
+    const src = Object.getOwnPropertyDescriptor(
+      HTMLMediaElement.prototype,
+      "src",
+    );
+    window.__restoreSrc = () =>
+      Object.defineProperty(HTMLMediaElement.prototype, "src", src);
+    Object.defineProperty(HTMLMediaElement.prototype, "src", {
+      configurable: true,
+      set() {},
+    });
+  });
+  await input.setInputFiles({
+    name: "Stalled clip.webm",
+    mimeType: "video/webm",
+    buffer: Buffer.from("stalled metadata"),
+  });
+  await click(/Voice note\.m4a/);
+  const stalled = page.getByRole("button", { name: /Stalled clip\.webm/ });
+  await stalled.waitFor();
+  await page.evaluate(() => window.__restoreSrc());
+  await page.getByRole("heading", { name: "Voice note.m4a" }).waitFor();
+  await stalled.click();
+  await page.getByText(/Duration unavailable/).waitFor();
+  await click("Remove selected profile");
+  await stalled.waitFor({ state: "detached" });
+
   // Exercise desktop approval UI with an in-memory stand-in for the native dialog.
   await page.evaluate(() => {
     window.isTauri = true;
@@ -271,7 +332,7 @@ try {
   await shot("mobile");
   assert.deepEqual(errors, []);
   console.log(
-    "Import, offer, export, mismatch, verification, persistence and mobile layout passed.",
+    "Import, offer, export, mismatch, verification, undecodable media, persistence and mobile layout passed.",
   );
 } finally {
   await browser.close();
