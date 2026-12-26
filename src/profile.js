@@ -61,6 +61,44 @@ async function inspect(file, bytes) {
   }
 }
 
+// Messages never quote file contents. `cause` holds a code for diagnostics.
+const csvError = (message, cause) => Error(message, { cause });
+const notUtf8 = () =>
+  csvError(
+    "This CSV is not UTF-8 text. Export it again as “CSV UTF-8”, then import it.",
+    "encoding",
+  );
+function checkHeader(header, rows) {
+  if (!header)
+    throw csvError(
+      "This CSV is empty. Add a row of column names and at least one record.",
+      "empty",
+    );
+  if (header.length < 2)
+    throw csvError(
+      "Only one column was found. Separate at least two columns with commas; semicolons and tabs are not supported.",
+      "columns",
+    );
+  const names = header.map((x) => x.trim());
+  const blank = names.indexOf("");
+  if (blank >= 0)
+    throw csvError(
+      `Column ${blank + 1} has no name. Name every column in the first row.`,
+      "blank-header",
+    );
+  const repeat = names.findIndex((x, i) => names.indexOf(x) !== i);
+  if (repeat >= 0)
+    throw csvError(
+      `Columns ${names.indexOf(names[repeat]) + 1} and ${repeat + 1} have the same name. Rename one of them.`,
+      "repeated-header",
+    );
+  if (!rows.length)
+    throw csvError(
+      "This CSV has column names but no records. Add at least one row below them.",
+      "no-records",
+    );
+}
+
 export async function assess(
   file,
   table = file.name.toLowerCase().endsWith(".csv") && file.size <= tableLimit,
@@ -83,15 +121,24 @@ export async function assess(
       columns: null,
     };
   if (file.size > tableLimit) throw Error("CSV scoring is limited to 8 MiB.");
-  const text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
-  if (text.includes("\0")) throw Error("Expected a UTF-8 CSV.");
+  let text;
+  try {
+    text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  } catch {
+    throw notUtf8();
+  }
+  if (text.includes("\0")) throw notUtf8();
   const data = [];
   let cells = 0;
   Papa.parse(text, {
     delimiter: ",",
     skipEmptyLines: true,
     step({ data: row, errors }) {
-      if (errors.length) throw Error(errors[0].message);
+      if (errors.length)
+        throw csvError(
+          "A quoted value is not closed correctly. Close each quoted value and double any quotation marks inside it.",
+          errors[0].code,
+        );
       cells += row.length;
       if (row.length > 256 || cells > 1000256 || data.length > 100000)
         throw Error("CSV exceeds scoring limits.");
@@ -99,16 +146,7 @@ export async function assess(
     },
   });
   const [header, ...rows] = data;
-  if (
-    !header ||
-    header.length < 2 ||
-    header.some((x) => !x.trim()) ||
-    new Set(header.map((x) => x.trim())).size !== header.length ||
-    !rows.length
-  )
-    throw Error(
-      "Provide unique column names, at least two columns and one record.",
-    );
+  checkHeader(header, rows);
   if (
     rows.length > 100000 ||
     header.length > 256 ||

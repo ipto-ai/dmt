@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { assess, offer, matches } from "../src/profile.js";
 import { readFile } from "node:fs/promises";
+import { inspect } from "node:util";
 
 test("the quickstart sample matches the documented score", async () => {
   const bytes = await readFile("examples/observations.csv");
@@ -68,4 +69,34 @@ test("media and messages can be verified without pretending to be tables", async
     assert.equal(p.score, null);
     assert(matches(offer({ ...terms, ...p }), p));
   }
+});
+
+test("CSV errors suggest one fix and never quote the file", async () => {
+  const secret = "4111-1111-SECRET";
+  for (const [content, message, cause] of [
+    ["\n\n", /is empty/, "empty"],
+    [`${secret}\n1`, /Only one column/, "columns"],
+    [`${secret};b\n1;2`, /semicolons/, "columns"],
+    [`${secret}, \n1,2`, /Column 2 has no name/, "blank-header"],
+    [
+      `a,${secret},${secret}\n1,2,3`,
+      /Columns 2 and 3 have the same name/,
+      "repeated-header",
+    ],
+    [`${secret},b\n`, /no records/, "no-records"],
+    [`a,b\n1,"${secret}`, /quoted value/, "MissingQuotes"],
+    [`a,b\n1,"${secret}"x\n`, /quoted value/, "InvalidQuotes"],
+    [
+      Uint8Array.of(...Buffer.from(`${secret},b\n`), 0xff),
+      /not UTF-8/,
+      "encoding",
+    ],
+    [Buffer.from(`${secret},b\n1,2`, "utf16le"), /not UTF-8/, "encoding"],
+  ])
+    await assert.rejects(assess(new File([content], "bad.csv")), (e) => {
+      assert.match(e.message, message);
+      assert.equal(e.cause, cause);
+      assert(!inspect(e).includes(secret));
+      return true;
+    });
 });
