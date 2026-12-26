@@ -95,6 +95,15 @@ try {
   await click("Create offer");
   assert.equal(await page.getByRole("checkbox").isChecked(), false);
   await click("Cancel");
+  assert.equal(await page.locator(".unscored").count(), 0);
+  await input.setInputFiles({
+    name: "Large table.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from("a,b\n" + "1,2\n".repeat(2400000)),
+  });
+  await page.getByText(/over the 8 MiB scoring limit/).waitFor();
+  assert.equal(await page.locator(".ring").count(), 0);
+  await click("Remove selected profile");
   await input.setInputFiles("src-tauri/icons/32x32.png");
   await page.getByText(/32 × 32 pixels/).waitFor();
   await click("Create offer");

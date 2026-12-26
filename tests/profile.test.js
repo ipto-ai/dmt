@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { assess, offer, matches } from "../src/profile.js";
+import { assess, offer, matches, unscored } from "../src/profile.js";
 import { readFile } from "node:fs/promises";
 
 test("the quickstart sample matches the documented score", async () => {
@@ -68,4 +68,21 @@ test("media and messages can be verified without pretending to be tables", async
     assert.equal(p.score, null);
     assert(matches(offer({ ...terms, ...p }), p));
   }
+});
+
+test("only an unscored CSV gets an explanation", async () => {
+  const limit = 8 * 1024 * 1024;
+  const sized = (n) => "a,b\n1," + "x".repeat(n - 6);
+  const atLimit = await assess(new File([sized(limit)], "edge.csv"));
+  assert.equal(atLimit.bytes, limit);
+  assert.equal(atLimit.score, 100);
+  assert.equal(unscored(atLimit), "");
+  const over = await assess(new File([sized(limit + 1)], "BIG.CSV"));
+  assert.equal(over.score, null);
+  assert.match(unscored(over), /8 MiB scoring limit/);
+  assert.equal(offer({ ...terms, ...over }).score, null);
+  const phone = await assess(new File(["a,a\n1,2"], "phone.csv"), false);
+  assert.match(unscored(phone), /could not be read as a table/);
+  for (const name of ["clip.mp4", "report.pdf", "csv"])
+    assert.equal(unscored(await assess(new File(["abc"], name))), "");
 });

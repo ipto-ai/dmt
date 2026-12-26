@@ -32,8 +32,16 @@ import {
 } from "@lucide/vue";
 import Mobile from "./Mobile.vue";
 import Waves from "./Waves.vue";
-import { assess, offer, matches, metrics, licenses, kind } from "./profile";
 import { key } from "./workspace";
+import {
+  assess,
+  offer,
+  matches,
+  metrics,
+  licenses,
+  kind,
+  unscored,
+} from "./profile";
 import mark from "../mark.svg";
 
 const props = defineProps(["workspace"]);
@@ -355,6 +363,9 @@ function remove(item) {
               <code>{{ current.hash }}</code>
             </details>
             <div v-else>
+              <p v-if="unscored(current)" class="unscored">
+                {{ unscored(current) }}
+              </p>
               <p>
                 {{ kind(current.name) }} · {{ fmt(current.bytes) }} bytes ·
                 <template v-if="current.width"
