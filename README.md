@@ -3,7 +3,7 @@
   <h1>dmt</h1>
   <p><strong>The desktop workspace for the <a href="https://www.ipto.ai">IPTO data network</a>.</strong></p>
   <p>Collect data from your devices, check its quality and decide what to license.</p>
-  <p>Powered by <strong>IPTO</strong> · <a href="LICENSE">MIT licensed</a></p>
+  <p>Created by <strong>IPTO</strong> · <a href="LICENSE">MIT licensed</a></p>
   <p>
     <a href="#first-run">First run</a> ·
     <a href="#dmt-mobile">Phone companion</a> ·
@@ -153,4 +153,4 @@ This is a new Tauri workspace. It does not import the former Electron SQLite dat
 
 Pick a [good first issue](https://github.com/ipto-ai/dmt/issues?q=is%3Aopen+label%3A%22good+first+issue%22) or browse [help wanted](https://github.com/ipto-ai/dmt/issues?q=is%3Aopen+label%3A%22help+wanted%22). Comment with your approach before starting. Include `Closes #number` and test evidence in your pull request.
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for the project layout and tests. The [MIT license](LICENSE) covers the application code. Models and datasets retain their own terms.
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the project layout and tests, and [MAINTAINERS.md](MAINTAINERS.md) for who runs the project. The [MIT license](LICENSE) covers the application code. Models and datasets retain their own terms.
