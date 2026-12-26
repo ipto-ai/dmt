@@ -298,15 +298,38 @@ mod tests {
             let (url, session) = listen(Ipv4Addr::LOCALHOST, include_str!("../mobile.html").into())
                 .await
                 .unwrap();
+            let offer = Offer {
+                title: "T".repeat(100),
+                license: "Research only".into(),
+                terms: "x".repeat(800),
+                contact: "seller@example.invalid".into(),
+                hash: "a".repeat(64),
+                usd_cents: 999_999_999,
+                count: Some(4),
+                columns: Some(3),
+                score: Some(89),
+                bytes: 80,
+            };
+            let (note_url, notes) = listen(Ipv4Addr::LOCALHOST, offer.render().unwrap())
+                .await
+                .unwrap();
             let status = std::process::Command::new("node")
                 .arg("../scripts/phone-test.js")
                 .arg(url)
+                .arg(note_url)
                 .status()
                 .unwrap();
             assert!(status.success());
             let file = session.inbox.lock().unwrap().take().unwrap();
             assert_eq!(file.name, "photo.png");
             assert_eq!(file.data.as_ref(), include_bytes!("../icons/32x32.png"));
+            let note = notes.inbox.lock().unwrap().take().unwrap();
+            assert_eq!(note.name, "message.txt");
+            // HTML textarea submission normalizes lone CR and LF to CRLF.
+            assert_eq!(
+                note.data.as_ref(),
+                "Café 👩‍🔬\r\nनमस्ते\r\n東京\r\nFin".as_bytes()
+            );
         })
     }
 

@@ -73,6 +73,11 @@ Use a phone as an additional data source. The companion runs in the phone browse
 
 **Prefer the Tailscale address for encrypted transport.** LAN HTTP is plaintext. Anyone who can reach the listener and has the link can send a file and read the selected offer. Keep the QR code private. Never forward the port.
 
+The paired message form normalizes line breaks to CRLF during multipart submission.
+For byte-exact delivery of a standalone note, save it and transfer it as a file.
+The [cross-app tests](https://github.com/ipto-ai/dmt-mobile/blob/main/tests/integration.mjs)
+exercise standalone mobile downloads, the desktop webview and the compiled Rust CLI.
+
 The separate [dmt-mobile repository](https://github.com/ipto-ai/dmt-mobile) owns the phone interface. A reviewed [template snapshot](src-tauri/mobile.html) ships with dmt, so there is no second service to install.
 
 <br clear="right">
@@ -130,7 +135,7 @@ The first build downloads dependencies and compiles [Mullama](https://github.com
 | `npm run screenshots` | Exercise the built UI in installed Chrome and regenerate these screenshots with synthetic data |
 | `npm run demo` | Record the captioned import-to-verification demo with the sample CSV to `docs/demo.webm` (re-encoded with `ffmpeg` when installed) |
 | `cargo test --locked --manifest-path src-tauri/Cargo.toml` | Test the native companion and network rules |
-| `cargo test --locked --manifest-path src-tauri/Cargo.toml phone_browser_transfer -- --ignored` | Send a photo from a mobile-sized Chrome browser to a temporary loopback listener |
+| `cargo test --locked --manifest-path src-tauri/Cargo.toml phone_browser_transfer -- --ignored` | Send a photo and multilingual note from mobile-sized Chrome to real loopback listeners, check pending approval and test long offers at three widths |
 | `npm run build` | Build a desktop package for the current platform |
 
 ## Desktop builds
