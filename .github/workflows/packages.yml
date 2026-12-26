@@ -1,0 +1,46 @@
+name: Publish DMT packages
+on: workflow_dispatch
+permissions:
+  contents: read
+  packages: write
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          registry-url: https://npm.pkg.github.com
+          scope: '@ipto-ai'
+      - name: Prepare packages for the published desktop release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(node -p "require('./package.json').version")
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/v$version" | node scripts/package.mjs
+          gh api "repos/$GITHUB_REPOSITORY/contents/src/profile.js?ref=v$version" --jq .content | base64 -d | cmp - src/profile.js
+          chmod +x packages/dmt/cli.js
+          npm pack ./packages/dmt ./packages/dmt-profile
+      - name: Test packed files
+        run: |
+          npm install --ignore-scripts --prefix "$RUNNER_TEMP/check" ./*.tgz
+          node "$RUNNER_TEMP/check/node_modules/@ipto-ai/dmt/cli.js" macos-arm64
+          sed "s|../src/profile.js|@ipto-ai/dmt-profile|" tests/profile.test.js > "$RUNNER_TEMP/check/test.mjs"
+          node --test "$RUNNER_TEMP/check/test.mjs"
+      - name: Publish and verify registry tarballs
+        env:
+          NODE_AUTH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(node -p "require('./package.json').version")
+          for name in dmt dmt-profile; do
+            spec="@ipto-ai/$name@$version"
+            file="ipto-ai-$name-$version.tgz"
+            if ! npm view "$spec" version >/dev/null 2>&1; then
+              npm publish "$file" --tag alpha --access public
+            fi
+            test "$(npm view "$spec" dist.shasum)" = "$(sha1sum "$file" | cut -d' ' -f1)"
+          done
