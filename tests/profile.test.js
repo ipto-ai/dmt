@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { assess, offer, matches, unscored } from "../src/profile.js";
+import { assess, offer, matches, unscored, statistics } from "../src/profile.js";
 import { readFile } from "node:fs/promises";
 import { inspect } from "node:util";
 
@@ -116,4 +116,33 @@ test("CSV errors suggest one fix and never quote the file", async () => {
       assert(!inspect(e).includes(secret));
       return true;
     });
+});
+
+test("the model reads only allowlisted statistics", async () => {
+  const privateFields = { path: "/home/me/x.csv", note: "SECRET" };
+  assert.deepEqual(statistics({ ...(await assess(csv)), ...privateFields }), {
+    type: "Table",
+    bytes: csv.size,
+    count: 3,
+    columns: 2,
+    missing: 1,
+    duplicates: 1,
+    irregular: 1,
+    score: 72,
+    scores: [83.3, 66.7, 66.7],
+  });
+  const photo = { type: "Photo", bytes: 9, width: 4, height: 3 };
+  assert.deepEqual(
+    statistics({
+      ...photo,
+      name: "SECRET.jpg",
+      hash: "abc",
+      score: null,
+      ...privateFields,
+    }),
+    photo,
+  );
+  assert.deepEqual(statistics({ type: "SECRET", bytes: "SECRET" }), {
+    type: "File",
+  });
 });

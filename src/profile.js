@@ -249,6 +249,37 @@ export function unscored({ name, bytes, scores }) {
     : "No quality score: this CSV could not be read as a table. Its fingerprint still works. Import it on this desktop to see what to fix.";
 }
 
+const mediaFields = {
+  Photo: ["width", "height"],
+  Video: ["width", "height", "seconds"],
+  Audio: ["seconds"],
+  Text: ["lines", "characters"],
+  File: [],
+};
+const tableFields = [
+  "count",
+  "columns",
+  "missing",
+  "duplicates",
+  "irregular",
+  "score",
+];
+
+// The only values the model may read. Anything not listed here stays private.
+export function statistics(profile) {
+  const table = Array.isArray(profile.scores);
+  const type = table
+    ? "Table"
+    : Object.hasOwn(mediaFields, profile.type)
+      ? profile.type
+      : "File";
+  const stats = { type };
+  for (const key of ["bytes", ...(table ? tableFields : mediaFields[type])])
+    if (Number.isFinite(profile[key])) stats[key] = profile[key];
+  if (table) stats.scores = profile.scores.filter(Number.isFinite);
+  return stats;
+}
+
 export function matches(listing, profile) {
   return ["hash", "count", "columns", "score", "bytes"].every(
     (key) => listing[key] === profile[key],
