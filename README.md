@@ -75,6 +75,8 @@ The separate [dmt-mobile repository](https://github.com/ipto-ai/dmt-mobile) owns
 
 **Buyer:** Open **Verify delivery**, select the JSON and choose the received file. dmt recomputes the fingerprint and compares the recorded statistics. A one-byte edit changes the fingerprint. Renaming a file alone does not.
 
+Watch the [captioned demo](docs/demo.webm) (under a minute, synthetic data): it imports the sample CSV, exports an offer, confirms a matching copy and flags a copy with one edited reading.
+
 Offers are unsigned. Confirm the seller's identity, rights and the original fingerprint through a trusted channel. Agree on payment, delivery and enforceable license terms independently. Removing a listing locally cannot revoke a copy you already shared.
 
 ## Roadmap: personal data sales
@@ -100,6 +102,7 @@ The first build downloads dependencies and compiles [Mullama](https://github.com
 | `npm test` | Test scoring, fingerprinting and the offer contract |
 | `npm run build:web` | Build the webview assets |
 | `npm run screenshots` | Exercise the built UI in installed Chrome and regenerate these screenshots with synthetic data |
+| `npm run demo` | Record the captioned import-to-verification demo with the sample CSV to `docs/demo.webm` (re-encoded with `ffmpeg` when installed) |
 | `cargo test --locked --manifest-path src-tauri/Cargo.toml` | Test the native companion and network rules |
 | `cargo test --locked --manifest-path src-tauri/Cargo.toml phone_browser_transfer -- --ignored` | Send a photo from a mobile-sized Chrome browser to a temporary loopback listener |
 | `npm run build` | Build a desktop package for the current platform |
