@@ -4,6 +4,7 @@ import Waves from "./Waves.vue";
 import { ref, onUnmounted } from "vue";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import QrcodeVue from "qrcode.vue";
+import { addressHint } from "./network";
 const props = defineProps(["offers", "receive"]);
 const connected = defineModel();
 const ips = ref([]),
@@ -31,8 +32,8 @@ function network() {
     if (!isTauri())
       throw Error("Open dmt on your desktop to start a mobile session.");
     ips.value = await invoke("interfaces");
-    ip.value = ips.value[0];
-    if (!ip.value)
+    ip.value = "";
+    if (!ips.value.length)
       throw Error("Connect to a local network or Tailscale first.");
   });
 }
@@ -104,12 +105,19 @@ function decide(accept) {
       <button @click="network" :disabled="busy">
         <Wifi />Find network addresses
       </button>
-      <template v-if="ip">
+      <template v-if="ips.length">
         <label
           >Desktop address<select v-model="ip">
-            <option v-for="addr in ips" :key="addr">{{ addr }}</option>
+            <option value="" disabled>Choose an address</option>
+            <option v-for="addr in ips" :key="addr" :value="addr">
+              {{ addr }} · {{ addressHint(addr) }}
+            </option>
           </select></label
         >
+        <p>
+          Ranges are only hints. Check the address in the Tailscale app before
+          relying on encrypted transport.
+        </p>
         <label
           >Share an offer (optional)<select v-model="shared">
             <option :value="null">Upload only</option>
@@ -118,7 +126,7 @@ function decide(accept) {
             </option>
           </select></label
         >
-        <button class="primary" @click="start" :disabled="busy">
+        <button class="primary" @click="start" :disabled="busy || !ip">
           Start session
         </button>
       </template>

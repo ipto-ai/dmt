@@ -176,8 +176,8 @@ try {
           window.modelInput = args.profile;
           return "Check the units.";
         }
-        if (cmd === "interfaces") return ["192.168.1.10"];
-        if (cmd === "share") return "http://192.168.1.10:1234/example";
+        if (cmd === "interfaces") return ["192.168.1.10", "100.101.1.2"];
+        if (cmd === "share") return `http://${args.ip}:1234/example`;
         if (cmd === "pending") return waiting ? ["message.txt", 5] : null;
         if (cmd === "decide") {
           waiting = false;
@@ -201,7 +201,20 @@ try {
   }
   await click("Mobile");
   await click("Find network addresses");
+  const address = page.getByLabel("Desktop address");
+  assert.deepEqual(
+    (await address.locator("option").allTextContents()).map((s) => s.trim()),
+    [
+      "Choose an address",
+      "192.168.1.10 · private range, usually a local network",
+      "100.101.1.2 · shared range, may be Tailscale",
+    ],
+  );
+  const begin = page.getByRole("button", { name: "Start session" });
+  assert(await begin.isDisabled());
+  await address.selectOption("100.101.1.2");
   await click("Start session");
+  await page.getByText("http://100.101.1.2:1234/example").waitFor();
   await click("Approve & save");
   await page.getByText("Assessment saved to the library.").waitFor();
   await click("Stop session");
