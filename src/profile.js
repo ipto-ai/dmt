@@ -32,6 +32,9 @@ async function inspect(file, bytes) {
   const element = document.createElement(
     type === "Photo" ? "img" : type.toLowerCase(),
   );
+  // Media the webview cannot decode reports an unavailable duration instead of
+  // omitting it; the fingerprint is computed from the bytes either way.
+  const unavailable = type === "Photo" ? {} : { seconds: null };
   const url = URL.createObjectURL(file);
   try {
     return await new Promise((resolve) => {
@@ -39,8 +42,8 @@ async function inspect(file, bytes) {
         clearTimeout(timer);
         resolve({ type, ...metadata });
       };
-      const timer = setTimeout(() => done({}), 4000);
-      element.onerror = () => done({});
+      const timer = setTimeout(() => done(unavailable), 4000);
+      element.onerror = () => done(unavailable);
       element.onload = () =>
         done({ width: element.naturalWidth, height: element.naturalHeight });
       element.preload = "metadata";
@@ -49,9 +52,9 @@ async function inspect(file, bytes) {
           ...(element.videoWidth
             ? { width: element.videoWidth, height: element.videoHeight }
             : {}),
-          ...(Number.isFinite(element.duration)
-            ? { seconds: Math.round(element.duration * 10) / 10 }
-            : {}),
+          seconds: Number.isFinite(element.duration)
+            ? Math.round(element.duration * 10) / 10
+            : null,
         });
       element.src = url;
     });
@@ -59,6 +62,44 @@ async function inspect(file, bytes) {
     element.removeAttribute("src");
     URL.revokeObjectURL(url);
   }
+}
+
+// Messages never quote file contents. `cause` holds a code for diagnostics.
+const csvError = (message, cause) => Error(message, { cause });
+const notUtf8 = () =>
+  csvError(
+    "This CSV is not UTF-8 text. Export it again as “CSV UTF-8”, then import it.",
+    "encoding",
+  );
+function checkHeader(header, rows) {
+  if (!header)
+    throw csvError(
+      "This CSV is empty. Add a row of column names and at least one record.",
+      "empty",
+    );
+  if (header.length < 2)
+    throw csvError(
+      "Only one column was found. Separate at least two columns with commas; semicolons and tabs are not supported.",
+      "columns",
+    );
+  const names = header.map((x) => x.trim());
+  const blank = names.indexOf("");
+  if (blank >= 0)
+    throw csvError(
+      `Column ${blank + 1} has no name. Name every column in the first row.`,
+      "blank-header",
+    );
+  const repeat = names.findIndex((x, i) => names.indexOf(x) !== i);
+  if (repeat >= 0)
+    throw csvError(
+      `Columns ${names.indexOf(names[repeat]) + 1} and ${repeat + 1} have the same name. Rename one of them.`,
+      "repeated-header",
+    );
+  if (!rows.length)
+    throw csvError(
+      "This CSV has column names but no records. Add at least one row below them.",
+      "no-records",
+    );
 }
 
 export async function assess(
@@ -83,15 +124,24 @@ export async function assess(
       columns: null,
     };
   if (file.size > tableLimit) throw Error("CSV scoring is limited to 8 MiB.");
-  const text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
-  if (text.includes("\0")) throw Error("Expected a UTF-8 CSV.");
+  let text;
+  try {
+    text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  } catch {
+    throw notUtf8();
+  }
+  if (text.includes("\0")) throw notUtf8();
   const data = [];
   let cells = 0;
   Papa.parse(text, {
     delimiter: ",",
     skipEmptyLines: true,
     step({ data: row, errors }) {
-      if (errors.length) throw Error(errors[0].message);
+      if (errors.length)
+        throw csvError(
+          "A quoted value is not closed correctly. Close each quoted value and double any quotation marks inside it.",
+          errors[0].code,
+        );
       cells += row.length;
       if (row.length > 256 || cells > 1000256 || data.length > 100000)
         throw Error("CSV exceeds scoring limits.");
@@ -99,16 +149,7 @@ export async function assess(
     },
   });
   const [header, ...rows] = data;
-  if (
-    !header ||
-    header.length < 2 ||
-    header.some((x) => !x.trim()) ||
-    new Set(header.map((x) => x.trim())).size !== header.length ||
-    !rows.length
-  )
-    throw Error(
-      "Provide unique column names, at least two columns and one record.",
-    );
+  checkHeader(header, rows);
   if (
     rows.length > 100000 ||
     header.length > 256 ||
@@ -144,6 +185,33 @@ export async function assess(
   };
 }
 
+export const termsLimit = 800;
+const termsThresholds = [0, 10, 25, 50, 100];
+
+// Remaining UTF-16 units, matching the textarea maxlength and offer validation.
+// `announce` only changes when a threshold is crossed, so screen readers
+// are not read every typed character.
+export function termsCount(terms) {
+  const remaining = termsLimit - (typeof terms === "string" ? terms.length : 0);
+  const step = termsThresholds.find((t) => remaining <= t);
+  const chars = (n) => `${n} character${n === 1 ? "" : "s"}`;
+  return {
+    remaining,
+    label:
+      remaining < 0
+        ? `${chars(-remaining)} over the limit`
+        : `${chars(remaining)} left of ${termsLimit}`,
+    announce:
+      step === undefined
+        ? ""
+        : remaining < 0
+          ? "Terms exceed the character limit."
+          : step === 0
+            ? "Character limit reached."
+            : `${chars(step)} or fewer left.`,
+  };
+}
+
 export function offer(input) {
   const {
     version,
@@ -166,7 +234,7 @@ export function offer(input) {
     !/^[a-f0-9]{64}$/.test(hash) ||
     !validText(title, 100) ||
     !validText(contact, 160) ||
-    !validText(terms, 800) ||
+    !validText(terms, termsLimit) ||
     !licenses.includes(license) ||
     !Number.isSafeInteger(usdCents) ||
     usdCents < 1 ||
@@ -201,6 +269,45 @@ export function offer(input) {
     score,
     bytes,
   };
+}
+
+// Presentation only: explains an unscored CSV without changing its profile.
+export function unscored({ name, bytes, scores }) {
+  if (scores || !name.toLowerCase().endsWith(".csv")) return "";
+  return bytes > tableLimit
+    ? "No quality score: this CSV is over the 8 MiB scoring limit. Its fingerprint still works for offers and delivery checks. Split the table to score it."
+    : "No quality score: this CSV could not be read as a table. Its fingerprint still works. Import it on this desktop to see what to fix.";
+}
+
+const mediaFields = {
+  Photo: ["width", "height"],
+  Video: ["width", "height", "seconds"],
+  Audio: ["seconds"],
+  Text: ["lines", "characters"],
+  File: [],
+};
+const tableFields = [
+  "count",
+  "columns",
+  "missing",
+  "duplicates",
+  "irregular",
+  "score",
+];
+
+// The only values the model may read. Anything not listed here stays private.
+export function statistics(profile) {
+  const table = Array.isArray(profile.scores);
+  const type = table
+    ? "Table"
+    : Object.hasOwn(mediaFields, profile.type)
+      ? profile.type
+      : "File";
+  const stats = { type };
+  for (const key of ["bytes", ...(table ? tableFields : mediaFields[type])])
+    if (Number.isFinite(profile[key])) stats[key] = profile[key];
+  if (table) stats.scores = profile.scores.filter(Number.isFinite);
+  return stats;
 }
 
 export function matches(listing, profile) {

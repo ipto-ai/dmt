@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref } from "vue";
+import { computed, nextTick, ref } from "vue";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import {
   Database,
@@ -32,36 +32,45 @@ import {
 } from "@lucide/vue";
 import Mobile from "./Mobile.vue";
 import Waves from "./Waves.vue";
-import { assess, offer, matches, metrics, licenses, kind } from "./profile";
+import { key } from "./workspace";
+import {
+  assess,
+  offer,
+  matches,
+  metrics,
+  licenses,
+  kind,
+  unscored,
+  statistics,
+  termsLimit,
+  termsCount,
+} from "./profile";
+import { formatSize } from "./size";
+import FileName from "./FileName.vue";
 import mark from "../mark.svg";
+
+const props = defineProps(["workspace"]);
 
 const tabs = ["Library", "Offers", "Verify delivery", "Mobile"];
 const connected = ref(false);
-const size = (n) =>
-  n < 1024
-    ? `${n} B`
-    : n < 1048576
-      ? `${(n / 1024).toFixed(1)} KB`
-      : `${(n / 1048576).toFixed(1)} MB`;
+const size = formatSize;
 const fileIcon = (f) =>
   f.scores
     ? FileSpreadsheet
     : { Photo: Image, Video: Film, Audio: Music, Text: FileText }[f.type] ||
       FileIcon;
 async function receive(file) {
+  const before = selected.value;
   const p = await assess(file).catch(() => assess(file, false));
   save({ files: [p, ...files.value.filter((f) => f.hash !== p.hash)] });
-  selected.value = p.hash;
+  if (selected.value === before) selected.value = p.hash;
 }
 const page = ref(0),
   query = ref(""),
   busy = ref(false),
   error = ref(""),
   notice = ref("");
-const key = "dmt.workspace.v1";
-const store = ref(
-  JSON.parse(localStorage.getItem(key) || '{"files":[],"offers":[]}'),
-);
+const store = ref(props.workspace);
 const files = computed(() => store.value.files);
 const offers = computed(() => store.value.offers);
 const selected = ref(files.value[0]?.hash);
@@ -73,11 +82,22 @@ const filtered = computed(() =>
     x.name.toLowerCase().includes(query.value.toLowerCase()),
   ),
 );
+const search = ref(null);
+function clearSearch() {
+  query.value = "";
+  search.value?.focus();
+}
 const editor = ref(null),
   draft = ref({}),
   incoming = ref(null),
   result = ref(null);
+const termsLeft = computed(() => termsCount(draft.value.terms));
 const advice = ref({});
+const remover = ref(null),
+  removing = ref(null);
+const modelInput = computed(
+  () => current.value && JSON.stringify(statistics(current.value)),
+);
 const fmt = (n) => n.toLocaleString("en-US");
 const price = (o) =>
   (o.usdCents / 100).toLocaleString("en-US", {
@@ -122,23 +142,31 @@ function read(event, kind) {
         await assess(list[0], incoming.value.score !== null),
       );
     } else {
-      const batch = new Map();
+      // A slow media inspection must not replace a selection made meanwhile.
+      const before = selected.value;
+      const batch = new Map(),
+        failed = [];
       for (const f of list) {
         try {
           const p = await assess(f);
           batch.set(p.hash, p);
         } catch (e) {
-          throw Error(`${f.name}: ${e.message}`);
+          failed.push(`${f.name}: ${e.message}`);
         }
       }
+      if (!batch.size) throw Error(failed.join("\n"));
       save({
         files: [
           ...batch.values(),
           ...files.value.filter((x) => !batch.has(x.hash)),
         ],
       });
-      selected.value = files.value[0].hash;
+      if (selected.value === before) selected.value = files.value[0].hash;
       query.value = "";
+      if (failed.length)
+        throw Error(
+          `${failed.length} of ${list.length} files were not imported.\n${failed.join("\n")}`,
+        );
     }
   });
 }
@@ -184,16 +212,25 @@ function download(o) {
   });
 }
 function review() {
-  const { hash, name, ...stats } = current.value;
+  const { hash } = current.value;
+  const profile = modelInput.value;
   run(async () => {
     if (!isTauri())
       throw Error(
         "Open the desktop app to choose a trusted GGUF model for Mullama.",
       );
     advice.value[hash] =
-      (await invoke("review", { profile: JSON.stringify(stats) })) ||
-      "Model returned no guidance.";
+      (await invoke("review", { profile })) || "Model returned no guidance.";
   });
+}
+async function askRemove(item) {
+  removing.value = item;
+  await nextTick();
+  remover.value.showModal();
+}
+function confirmRemove() {
+  remove(removing.value);
+  remover.value.close();
 }
 function remove(item) {
   run(() => {
@@ -305,7 +342,7 @@ function remove(item) {
               <Waves />
               <div class="summary">
                 <small><ChartNoAxesCombined /> Assessment</small>
-                <h2>{{ current.name }}</h2>
+                <h2><FileName :name="current.name" focusable /></h2>
                 <p>
                   <template v-if="current.scores"
                     >{{ fmt(current.count) }} rows <i />
@@ -333,7 +370,7 @@ function remove(item) {
             </div>
             <div class="stats" v-if="current.scores">
               <div v-for="(metric, i) in metrics" :key="metric" class="metric">
-                <div>
+                <div :id="`metric-${i}`">
                   <component :is="[Boxes, CopyCheck, Columns3][i]" />{{
                     metric
                   }}
@@ -343,7 +380,11 @@ function remove(item) {
                   >{{ fmt(current[["missing", "duplicates", "irregular"][i]]) }}
                   {{ ["missing cells", "duplicates", "uneven rows"][i] }}</span
                 >
-                <progress max="100" :value="current.scores[i]" />
+                <progress
+                  max="100"
+                  :value="current.scores[i]"
+                  :aria-labelledby="`metric-${i}`"
+                />
               </div>
             </div>
             <details v-if="current.scores">
@@ -355,6 +396,9 @@ function remove(item) {
               <code>{{ current.hash }}</code>
             </details>
             <div v-else>
+              <p v-if="unscored(current)" class="unscored">
+                {{ unscored(current) }}
+              </p>
               <p>
                 {{ kind(current.name) }} · {{ fmt(current.bytes) }} bytes ·
                 <template v-if="current.width"
@@ -362,6 +406,9 @@ function remove(item) {
                 </template>
                 <template v-if="current.seconds != null"
                   >{{ current.seconds }} seconds ·
+                </template>
+                <template v-else-if="current.seconds === null"
+                  >Duration unavailable ·
                 </template>
                 <template v-if="current.lines"
                   >{{ fmt(current.lines) }} lines ·
@@ -371,6 +418,14 @@ function remove(item) {
               </p>
               <code>SHA-256 · {{ current.hash }}</code>
             </div>
+            <details class="model-input">
+              <summary>What Mullama review reads</summary>
+              <p>
+                Only these statistics, plus a fixed instruction. Never the file
+                name, location, fingerprint or contents.
+              </p>
+              <code>{{ modelInput }}</code>
+            </details>
             <p v-if="advice[current.hash]">
               Mullama · Check this advice before acting:
               {{ advice[current.hash] }}
@@ -385,6 +440,7 @@ function remove(item) {
                 type="search"
                 placeholder="Search datasets"
                 aria-label="Search datasets"
+                ref="search"
                 v-model="query"
               />
             </div>
@@ -402,9 +458,10 @@ function remove(item) {
               @click="selected = f.hash"
             >
               <strong
-                ><component :is="fileIcon(f)" :class="{ sheet: f.scores }" />{{
-                  f.name
-                }}</strong
+                ><component
+                  :is="fileIcon(f)"
+                  :class="{ sheet: f.scores }" /><FileName
+                  :name="f.name" /></strong
               ><span>{{ f.scores ? "CSV" : kind(f.name) }}</span
               ><span>{{ size(f.bytes) }}</span>
               <span
@@ -418,7 +475,10 @@ function remove(item) {
                 }}</span
               ><ChevronRight />
             </button>
-            <p v-if="!filtered.length">No matching datasets.</p>
+            <p v-if="!filtered.length">
+              No matching datasets.
+              <button class="quiet" @click="clearSearch">Clear search</button>
+            </p>
           </div>
           <button class="quiet" :disabled="busy" @click="remove(current)">
             <Trash2 /> Remove selected profile · keeps files and offers
@@ -465,8 +525,8 @@ function remove(item) {
           <div class="row actions" v-if="page === 1">
             <button @click="download(o)" :disabled="busy" class="primary">
               <Download /> Export offer</button
-            ><button @click="remove(o)" :disabled="busy">
-              <Trash2 /> Remove
+            ><button @click="askRemove(o)" :disabled="busy">
+              <Trash2 /> Remove…
             </button>
           </div>
           <div v-else class="row actions">
@@ -528,9 +588,17 @@ function remove(item) {
       <label
         >Usage and delivery terms<textarea
           required
-          maxlength="800"
+          :maxlength="termsLimit"
+          aria-describedby="terms-count"
           v-model.trim="draft.terms"
         ></textarea>
+        <span
+          id="terms-count"
+          class="count"
+          :class="{ near: termsLeft.announce }"
+          >{{ termsLeft.label }}</span
+        >
+        <span class="sr-only" aria-live="polite">{{ termsLeft.announce }}</span>
       </label>
       <label
         ><input required type="checkbox" v-model="draft.rights" /> I have the
@@ -542,5 +610,23 @@ function remove(item) {
         ><button class="primary">Save offer</button>
       </div>
     </form>
+  </dialog>
+  <dialog ref="remover" aria-labelledby="remove-title" @close="removing = null">
+    <template v-if="removing">
+      <h2 id="remove-title">Remove this offer?</h2>
+      <p>
+        <strong>{{ removing.title }}</strong> · {{ price(removing) }} USD ·
+        {{ removing.license }}
+      </p>
+      <p class="terms">{{ removing.terms }}</p>
+      <p>
+        This removes the listing from this device only. Copies you exported and
+        licenses you already granted are not affected.
+      </p>
+      <div class="row actions">
+        <button autofocus @click="remover.close()">Keep offer</button>
+        <button @click="confirmRemove"><Trash2 /> Remove offer</button>
+      </div>
+    </template>
   </dialog>
 </template>

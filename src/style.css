@@ -249,6 +249,7 @@ p {
   margin: 6px 0;
 }
 [role="status"] {
+  white-space: pre-line;
   color: var(--accent);
   margin: 15px 0;
 }
@@ -526,6 +527,20 @@ em {
   gap: 12px;
   font-weight: 570;
 }
+.filename {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.filename:hover,
+.filename:focus,
+.grid:hover .filename,
+.grid:focus-visible .filename {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 .grid strong svg,
 .tile {
   color: var(--accent);
@@ -645,6 +660,25 @@ select {
 textarea {
   height: 75px;
 }
+.count {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--muted);
+  text-align: right;
+}
+.count.near {
+  color: #ba3452;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
 label.primary {
   position: relative;
 }
@@ -687,4 +721,17 @@ label.primary:focus-within {
   .grid small {
     letter-spacing: 0.4px;
   }
+}
+main.recovery {
+  max-width: 640px;
+  margin: 12vh auto 0;
+  padding: 24px;
+}
+.recovery .row {
+  flex-wrap: wrap;
+  margin: 20px 0 0;
+}
+.recovery .confirm {
+  margin-top: 20px;
+  padding: 20px;
 }
