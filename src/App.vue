@@ -42,6 +42,8 @@ import {
   kind,
   unscored,
   statistics,
+  termsLimit,
+  termsCount,
 } from "./profile";
 import mark from "../mark.svg";
 
@@ -86,6 +88,7 @@ const editor = ref(null),
   draft = ref({}),
   incoming = ref(null),
   result = ref(null);
+const termsLeft = computed(() => termsCount(draft.value.terms));
 const advice = ref({});
 const remover = ref(null),
   removing = ref(null);
@@ -572,9 +575,17 @@ function remove(item) {
       <label
         >Usage and delivery terms<textarea
           required
-          maxlength="800"
+          :maxlength="termsLimit"
+          aria-describedby="terms-count"
           v-model.trim="draft.terms"
         ></textarea>
+        <span
+          id="terms-count"
+          class="count"
+          :class="{ near: termsLeft.announce }"
+          >{{ termsLeft.label }}</span
+        >
+        <span class="sr-only" aria-live="polite">{{ termsLeft.announce }}</span>
       </label>
       <label
         ><input required type="checkbox" v-model="draft.rights" /> I have the

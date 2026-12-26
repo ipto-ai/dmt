@@ -182,6 +182,33 @@ export async function assess(
   };
 }
 
+export const termsLimit = 800;
+const termsThresholds = [0, 10, 25, 50, 100];
+
+// Remaining UTF-16 units, matching the textarea maxlength and offer validation.
+// `announce` only changes when a threshold is crossed, so screen readers
+// are not read every typed character.
+export function termsCount(terms) {
+  const remaining = termsLimit - (typeof terms === "string" ? terms.length : 0);
+  const step = termsThresholds.find((t) => remaining <= t);
+  const chars = (n) => `${n} character${n === 1 ? "" : "s"}`;
+  return {
+    remaining,
+    label:
+      remaining < 0
+        ? `${chars(-remaining)} over the limit`
+        : `${chars(remaining)} left of ${termsLimit}`,
+    announce:
+      step === undefined
+        ? ""
+        : remaining < 0
+          ? "Terms exceed the character limit."
+          : step === 0
+            ? "Character limit reached."
+            : `${chars(step)} or fewer left.`,
+  };
+}
+
 export function offer(input) {
   const {
     version,
@@ -204,7 +231,7 @@ export function offer(input) {
     !/^[a-f0-9]{64}$/.test(hash) ||
     !validText(title, 100) ||
     !validText(contact, 160) ||
-    !validText(terms, 800) ||
+    !validText(terms, termsLimit) ||
     !licenses.includes(license) ||
     !Number.isSafeInteger(usdCents) ||
     usdCents < 1 ||

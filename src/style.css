@@ -646,6 +646,25 @@ select {
 textarea {
   height: 75px;
 }
+.count {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--muted);
+  text-align: right;
+}
+.count.near {
+  color: #ba3452;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
 label.primary {
   position: relative;
 }
