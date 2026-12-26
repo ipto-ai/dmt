@@ -121,7 +121,11 @@ try {
     window.isTauri = true;
     let waiting = true;
     window.__TAURI_INTERNALS__ = {
-      invoke: async (cmd) => {
+      invoke: async (cmd, args) => {
+        if (cmd === "review") {
+          window.modelInput = args.profile;
+          return "Check the units.";
+        }
         if (cmd === "interfaces") return ["192.168.1.10"];
         if (cmd === "share") return "http://192.168.1.10:1234/example";
         if (cmd === "pending") return waiting ? ["message.txt", 5] : null;
@@ -133,6 +137,18 @@ try {
       },
     };
   });
+  // The preview shows exactly what the review command sends.
+  await click("Library");
+  for (const name of [/Coastal temperatures/, /32x32/]) {
+    await page.locator(".list").getByRole("button", { name }).click();
+    await page.getByText("What Mullama review reads").click();
+    const shown = await page.locator(".model-input code").innerText();
+    await click("Mullama review");
+    await page.getByText("Check the units.").waitFor();
+    assert.equal(await page.evaluate(() => window.modelInput), shown);
+    assert(!/name|hash|png|csv/i.test(shown));
+    await page.getByText("What Mullama review reads").click();
+  }
   await click("Mobile");
   await click("Find network addresses");
   await click("Start session");

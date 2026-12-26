@@ -32,7 +32,15 @@ import {
 } from "@lucide/vue";
 import Mobile from "./Mobile.vue";
 import Waves from "./Waves.vue";
-import { assess, offer, matches, metrics, licenses, kind } from "./profile";
+import {
+  assess,
+  offer,
+  matches,
+  metrics,
+  licenses,
+  kind,
+  statistics,
+} from "./profile";
 import mark from "../mark.svg";
 
 const tabs = ["Library", "Offers", "Verify delivery", "Mobile"];
@@ -78,6 +86,9 @@ const editor = ref(null),
   incoming = ref(null),
   result = ref(null);
 const advice = ref({});
+const modelInput = computed(
+  () => current.value && JSON.stringify(statistics(current.value)),
+);
 const fmt = (n) => n.toLocaleString("en-US");
 const price = (o) =>
   (o.usdCents / 100).toLocaleString("en-US", {
@@ -184,15 +195,15 @@ function download(o) {
   });
 }
 function review() {
-  const { hash, name, ...stats } = current.value;
+  const { hash } = current.value;
+  const profile = modelInput.value;
   run(async () => {
     if (!isTauri())
       throw Error(
         "Open the desktop app to choose a trusted GGUF model for Mullama.",
       );
     advice.value[hash] =
-      (await invoke("review", { profile: JSON.stringify(stats) })) ||
-      "Model returned no guidance.";
+      (await invoke("review", { profile })) || "Model returned no guidance.";
   });
 }
 function remove(item) {
@@ -371,6 +382,14 @@ function remove(item) {
               </p>
               <code>SHA-256 · {{ current.hash }}</code>
             </div>
+            <details class="model-input">
+              <summary>What Mullama review reads</summary>
+              <p>
+                Only these statistics, plus a fixed instruction. Never the file
+                name, location, fingerprint or contents.
+              </p>
+              <code>{{ modelInput }}</code>
+            </details>
             <p v-if="advice[current.hash]">
               Mullama · Check this advice before acting:
               {{ advice[current.hash] }}

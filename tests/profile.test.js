@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { assess, offer, matches } from "../src/profile.js";
+import { assess, offer, matches, statistics } from "../src/profile.js";
 import { readFile } from "node:fs/promises";
 
 test("the quickstart sample matches the documented score", async () => {
@@ -68,4 +68,33 @@ test("media and messages can be verified without pretending to be tables", async
     assert.equal(p.score, null);
     assert(matches(offer({ ...terms, ...p }), p));
   }
+});
+
+test("the model reads only allowlisted statistics", async () => {
+  const privateFields = { path: "/home/me/x.csv", note: "SECRET" };
+  assert.deepEqual(statistics({ ...(await assess(csv)), ...privateFields }), {
+    type: "Table",
+    bytes: csv.size,
+    count: 3,
+    columns: 2,
+    missing: 1,
+    duplicates: 1,
+    irregular: 1,
+    score: 72,
+    scores: [83.3, 66.7, 66.7],
+  });
+  const photo = { type: "Photo", bytes: 9, width: 4, height: 3 };
+  assert.deepEqual(
+    statistics({
+      ...photo,
+      name: "SECRET.jpg",
+      hash: "abc",
+      score: null,
+      ...privateFields,
+    }),
+    photo,
+  );
+  assert.deepEqual(statistics({ type: "SECRET", bytes: "SECRET" }), {
+    type: "File",
+  });
 });
