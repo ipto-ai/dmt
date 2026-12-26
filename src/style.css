@@ -527,6 +527,20 @@ em {
   gap: 12px;
   font-weight: 570;
 }
+.filename {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.filename:hover,
+.filename:focus,
+.grid:hover .filename,
+.grid:focus-visible .filename {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 .grid strong svg,
 .tile {
   color: var(--accent);

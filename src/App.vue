@@ -46,6 +46,7 @@ import {
   termsCount,
 } from "./profile";
 import { formatSize } from "./size";
+import FileName from "./FileName.vue";
 import mark from "../mark.svg";
 
 const props = defineProps(["workspace"]);
@@ -341,7 +342,7 @@ function remove(item) {
               <Waves />
               <div class="summary">
                 <small><ChartNoAxesCombined /> Assessment</small>
-                <h2>{{ current.name }}</h2>
+                <h2><FileName :name="current.name" focusable /></h2>
                 <p>
                   <template v-if="current.scores"
                     >{{ fmt(current.count) }} rows <i />
@@ -457,9 +458,10 @@ function remove(item) {
               @click="selected = f.hash"
             >
               <strong
-                ><component :is="fileIcon(f)" :class="{ sheet: f.scores }" />{{
-                  f.name
-                }}</strong
+                ><component
+                  :is="fileIcon(f)"
+                  :class="{ sheet: f.scores }" /><FileName
+                  :name="f.name" /></strong
               ><span>{{ f.scores ? "CSV" : kind(f.name) }}</span
               ><span>{{ size(f.bytes) }}</span>
               <span

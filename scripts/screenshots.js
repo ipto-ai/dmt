@@ -336,6 +336,43 @@ try {
   await click("Clear and start again");
   await page.getByText("Your library starts here").waitFor();
   assert.equal(await saved(), undefined);
+  // Long names sharing a 40-character prefix stay distinguishable at 940 px.
+  await page.setViewportSize({ width: 940, height: 910 });
+  const prefix = "Synthetic harbor sensor export for pier ";
+  const longNames = ["north basin.txt", "south basin.txt"].map(
+    (s) => prefix + s,
+  );
+  await input.setInputFiles(
+    longNames.map((name) => ({
+      name,
+      mimeType: "text/plain",
+      buffer: Buffer.from(name),
+    })),
+  );
+  const clipped = (el) => el.scrollWidth > el.clientWidth;
+  for (const name of longNames) {
+    const row = page.locator(".list button.grid", {
+      has: page.locator(`.filename[title="${name}"]`),
+    });
+    const label = row.locator(".filename");
+    assert.equal(await label.textContent(), name);
+    assert(await label.evaluate(clipped));
+    await row.focus();
+    await page.keyboard.press("Shift+Tab");
+    await page.keyboard.press("Tab");
+    assert(!(await label.evaluate(clipped)));
+    await page.keyboard.press("Enter");
+    const hero = page.locator(".summary .filename");
+    assert.equal(await hero.getAttribute("title"), name);
+    await row.evaluate((el) => el.blur());
+    await page.mouse.move(0, 0);
+    assert(await label.evaluate(clipped));
+    await label.hover();
+    assert(!(await label.evaluate(clipped)));
+    await hero.focus();
+    assert(!(await hero.evaluate(clipped)));
+    await page.mouse.move(0, 0);
+  }
   await page.setViewportSize({ width: 390, height: 844 });
   await page.setContent(
     (await readFile("src-tauri/mobile.html", "utf8")).replace(
