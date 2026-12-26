@@ -4,8 +4,8 @@ on:
     inputs:
       release_tag:
         description: Existing version tag to rebuild and attach packages to (blank for artifacts only)
-          type: string
-          required: false
+        type: string
+        required: false
       linux_only:
         description: Test Linux packaging only, without publishing
         type: boolean
