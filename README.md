@@ -57,6 +57,27 @@ The score is the rounded arithmetic mean of three percentages: filled cells with
 The score says nothing about accuracy, representativeness, ownership or market value. A complete table can still contain incorrect data.
 </details>
 
+## Check a dataset from the command line
+
+`dmt check` finds problems in a CSV on your own computer. It needs [Node.js](https://nodejs.org/) 22+, no account and no model, and uploads nothing. From a copy of this repository:
+
+```sh
+npm ci
+npm run check -- examples/observations.csv
+```
+
+| It looks for | Example |
+| --- | --- |
+| Gaps | Empty cells by column, stand-ins such as N/A or -999, rows with the wrong number of cells |
+| Suspicious zeros | A blood pressure of 0 when every other reading is above 20 |
+| Repeats | Copied rows, columns with one value, unnamed or repeated column names |
+| Personal details | Text that looks like email addresses or phone numbers |
+| Training problems | With `--label`: the same input with different answers, and very rare answers. With `--test`: rows that appear in both files |
+
+Add `--output report.md` to save a report you can share. It includes column names and counts, never the contents of your cells. In automated tests, `--fail-on fix` stops on serious findings. Run `npm run check -- --help` for every option.
+
+Findings are prompts to look, not verdicts: a real zero can look suspicious, and personal details can be written in ways dmt misses. The command reads UTF-8, comma-separated files up to 512 MiB. A million rows of 20 columns takes about 20 seconds and 3 GB of memory.
+
 ## dmt-mobile
 
 <img align="right" src="docs/images/mobile.png" width="218" alt="Phone companion with file chooser and message form">

@@ -20,7 +20,11 @@ for (const [target, ext] of Object.entries({
 }
 const json = (path, data) => writeFileSync(path, JSON.stringify(data, null, 2) + "\n");
 json("packages/dmt/assets.json", assets);
-copyFileSync("src/profile.js", "packages/dmt-profile/profile.js");
+for (const file of ["profile.js", "check.js"])
+  copyFileSync(`src/${file}`, `packages/dmt-profile/${file}`);
+// `dmt check` ships with its own copy: npx installs one archive, not two.
+for (const file of ["profile.js", "check.js", "check-command.js"])
+  copyFileSync(`src/${file}`, `packages/dmt/${file}`);
 for (const name of ["dmt", "dmt-profile"]) {
   const dir = `packages/${name}`;
   copyFileSync("LICENSE", `${dir}/LICENSE`);
@@ -30,11 +34,14 @@ for (const name of ["dmt", "dmt-profile"]) {
     repository: { type: "git", url: "git+https://github.com/ipto-ai/dmt.git", directory: dir },
     publishConfig: { registry: "https://npm.pkg.github.com" },
     ...(name === "dmt" ? {
-      description: "Download and verify an IPTO DMT desktop installer",
-      files: ["cli.js", "assets.json"], bin: { dmt: "cli.js" },
+      description: "Check a dataset for problems on your own computer, or download the IPTO DMT desktop app",
+      files: ["cli.js", "assets.json", "profile.js", "check.js", "check-command.js"],
+      bin: { dmt: "cli.js" },
+      dependencies: { papaparse: app.dependencies.papaparse },
     } : {
       description: "Local file profiling and offer verification for IPTO DMT",
-      files: ["profile.js"], exports: "./profile.js",
+      files: ["profile.js", "check.js"],
+      exports: { ".": "./profile.js", "./check": "./check.js" },
       dependencies: { papaparse: app.dependencies.papaparse },
     }),
   });

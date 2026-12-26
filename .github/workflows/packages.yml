@@ -22,13 +22,16 @@ jobs:
         run: |
           version=$(node -p "require('./package.json').version")
           gh api "repos/$GITHUB_REPOSITORY/releases/tags/v$version" | node scripts/package.mjs
-          gh api "repos/$GITHUB_REPOSITORY/contents/src/profile.js?ref=v$version" --jq .content | base64 -d | cmp - src/profile.js
+          for file in profile.js check.js check-command.js; do
+            gh api "repos/$GITHUB_REPOSITORY/contents/src/$file?ref=v$version" --jq .content | base64 -d | cmp - "src/$file"
+          done
           chmod +x packages/dmt/cli.js
           npm pack ./packages/dmt ./packages/dmt-profile
       - name: Test packed files
         run: |
           npm install --ignore-scripts --prefix "$RUNNER_TEMP/check" ./*.tgz
           node "$RUNNER_TEMP/check/node_modules/@ipto-ai/dmt/cli.js" macos-arm64
+          node "$RUNNER_TEMP/check/node_modules/@ipto-ai/dmt/cli.js" check examples/observations.csv
           sed "s|../src/profile.js|@ipto-ai/dmt-profile|" tests/profile.test.js > "$RUNNER_TEMP/check/test.mjs"
           node --test "$RUNNER_TEMP/check/test.mjs"
       - name: Publish and verify registry tarballs
