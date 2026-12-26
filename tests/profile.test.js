@@ -146,3 +146,32 @@ test("the model reads only allowlisted statistics", async () => {
     type: "File",
   });
 });
+
+test("buyer walkthrough: sample offer, renamed copy and one-byte change", async () => {
+  const bytes = await readFile("examples/observations.csv");
+  const text = await readFile("examples/observations-offer.json", "utf8");
+  const listing = offer(JSON.parse(text));
+  const { title, contact, license, terms: usage, usdCents } = listing;
+  const exported = offer({
+    ...(await assess(new File([bytes], "observations.csv"))),
+    version: 1,
+    title,
+    contact,
+    license,
+    terms: usage,
+    usdCents,
+  });
+  assert.equal(JSON.stringify(exported, null, 2), text.trimEnd());
+  const renamed = await assess(new File([bytes], "delivery-copy.csv"));
+  assert(matches(listing, renamed));
+  const edited = Buffer.from(bytes.toString().replace("North,19", "North,18"));
+  assert.equal(edited.length, bytes.length);
+  const changed = await assess(new File([edited], "observations.csv"));
+  assert.deepEqual(
+    [changed.count, changed.columns, changed.score, changed.bytes],
+    [listing.count, listing.columns, listing.score, listing.bytes],
+  );
+  assert.notEqual(changed.hash, listing.hash);
+  assert(!matches(listing, changed));
+  assert.equal(listing.license, "Research only");
+});
