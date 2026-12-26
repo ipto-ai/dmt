@@ -54,12 +54,27 @@ async fn save_offer(json: String) -> Result<(), String> {
     file.write(json.as_bytes()).await.map_err(|e| e.to_string())
 }
 
+#[tauri::command]
+async fn save_recovery(data: String) -> Result<(), String> {
+    if data.len() > 16 * 1024 * 1024 {
+        return Err("Recovery copy too large".into());
+    }
+    let file = rfd::AsyncFileDialog::new()
+        .set_file_name("dmt-recovery.txt")
+        .add_filter("Recovery copy", &["txt"])
+        .save_file()
+        .await
+        .ok_or("Export cancelled")?;
+    file.write(data.as_bytes()).await.map_err(|e| e.to_string())
+}
+
 fn main() {
     tauri::Builder::default()
         .manage(mobile::Session::default())
         .invoke_handler(tauri::generate_handler![
             review,
             save_offer,
+            save_recovery,
             mobile::interfaces,
             mobile::share,
             mobile::stop,

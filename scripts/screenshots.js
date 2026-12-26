@@ -141,6 +141,25 @@ try {
   await click("Stop session");
   await click("Library");
   await page.getByRole("heading", { name: "message.txt" }).waitFor();
+  // Unreadable storage opens recovery and is only cleared after confirmation.
+  const saved = () => page.evaluate(() => localStorage["dmt.workspace.v1"]);
+  for (const raw of ["{broken", '{"version":2,"files":[],"offers":[]}']) {
+    await page.evaluate((v) => (localStorage["dmt.workspace.v1"] = v), raw);
+    await page.reload();
+    await page.getByRole("heading", { name: /could not be opened/ }).waitFor();
+    const recovery = page.waitForEvent("download");
+    await click("Export recovery copy");
+    assert.equal(await readFile(await (await recovery).path(), "utf8"), raw);
+    await click("Reset workspace");
+    await click("Keep my data");
+    await page.reload();
+    await page.getByRole("heading", { name: /could not be opened/ }).waitFor();
+    assert.equal(await saved(), raw);
+  }
+  await click("Reset workspace");
+  await click("Clear and start again");
+  await page.getByText("Your library starts here").waitFor();
+  assert.equal(await saved(), undefined);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.setContent(
     (await readFile("src-tauri/mobile.html", "utf8")).replace(

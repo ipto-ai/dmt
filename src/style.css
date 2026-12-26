@@ -688,3 +688,16 @@ label.primary:focus-within {
     letter-spacing: 0.4px;
   }
 }
+main.recovery {
+  max-width: 640px;
+  margin: 12vh auto 0;
+  padding: 24px;
+}
+.recovery .row {
+  flex-wrap: wrap;
+  margin: 20px 0 0;
+}
+.recovery .confirm {
+  margin-top: 20px;
+  padding: 20px;
+}

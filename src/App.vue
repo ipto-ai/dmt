@@ -33,7 +33,10 @@ import {
 import Mobile from "./Mobile.vue";
 import Waves from "./Waves.vue";
 import { assess, offer, matches, metrics, licenses, kind } from "./profile";
+import { key } from "./workspace";
 import mark from "../mark.svg";
+
+const props = defineProps(["workspace"]);
 
 const tabs = ["Library", "Offers", "Verify delivery", "Mobile"];
 const connected = ref(false);
@@ -58,10 +61,7 @@ const page = ref(0),
   busy = ref(false),
   error = ref(""),
   notice = ref("");
-const key = "dmt.workspace.v1";
-const store = ref(
-  JSON.parse(localStorage.getItem(key) || '{"files":[],"offers":[]}'),
-);
+const store = ref(props.workspace);
 const files = computed(() => store.value.files);
 const offers = computed(() => store.value.offers);
 const selected = ref(files.value[0]?.hash);
