@@ -1,0 +1,13 @@
+name: DMT interoperability
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  mobile-desktop-cli:
+    uses: ipto-ai/dmt-mobile/.github/workflows/integration.yml@1f900a8a7edccdf1b0ab90e2f3527299d24dd836
+    with:
+      mobile_ref: 1f900a8a7edccdf1b0ab90e2f3527299d24dd836

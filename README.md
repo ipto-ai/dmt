@@ -59,6 +59,8 @@ The score says nothing about accuracy, representativeness, ownership or market v
 
 ## dmt-mobile
 
+[Open standalone DMT Mobile](https://ipto-ai.github.io/dmt-mobile/) to profile files, save a note, draft an offer or verify a delivery without a desktop. Install it on your home screen and wait for **Offline ready** before disconnecting. The [Rust CLI and MCP server](https://github.com/ipto-ai/dmt-cli) can verify the same offer JSON. For an approved transfer to this desktop, use the separate paired flow below.
+
 <img align="right" src="docs/images/mobile.png" width="218" alt="Phone companion with file chooser and message form">
 
 Use a phone as an additional data source. The companion runs in the phone browser and accepts photos, videos, voice notes, documents, exported chats and pasted messages. You choose each item explicitly.
