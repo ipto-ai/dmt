@@ -249,6 +249,7 @@ p {
   margin: 6px 0;
 }
 [role="status"] {
+  white-space: pre-line;
   color: var(--accent);
   margin: 15px 0;
 }

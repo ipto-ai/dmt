@@ -54,7 +54,22 @@ try {
     buffer: Buffer.from("Harbor visit\\nCalm water."),
   };
   const input = page.locator("input[type=file]");
-  await input.setInputFiles(samples);
+  // One unreadable file does not discard the rest of a batch.
+  const bad = {
+    name: "broken.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from("a,a\n1,2"),
+  };
+  const status = (text) =>
+    page.getByRole("status").filter({ hasText: text }).waitFor();
+  await input.setInputFiles([bad]);
+  await status("broken.csv: Columns 1 and 2");
+  await page.getByText("Your library starts here").waitFor();
+  await input.setInputFiles([bad, ...samples]);
+  await status("1 of 5 files were not imported.");
+  assert.equal(await page.locator(".list button").count(), samples.length);
+  await click("Offers");
+  await click("Library");
   await click("Create offer");
   await page.getByLabel("Price").fill("240");
   await page.getByLabel("Seller contact").fill("research@example.org");
