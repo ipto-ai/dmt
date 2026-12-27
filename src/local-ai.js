@@ -2,6 +2,13 @@
 class LocalAISettings extends HTMLElement {
   connectedCallback() {
     if (this.childElementCount) return;
+    const dmt = this.hasAttribute("embedded");
+    const cli = dmt ? "dmt-cli" : "rl-studio";
+    const server = dmt ? "ipto-dmt" : "rl-studio";
+    const sample = dmt ? "observations.csv" : "medical.csv";
+    const args = dmt ? ["mcp", "--file", `/path/to/${sample}`] :
+      ["mcp", `/path/to/${sample}`, "--allow-training"];
+    const tool = dmt ? "dmt_profile" : "sandbox_inspect";
     this.innerHTML = `
       <fieldset>
         <legend>Local AI</legend>
@@ -26,6 +33,39 @@ class LocalAISettings extends HTMLElement {
         </div>
         <p id="ai-message" role="status"></p>
       </fieldset>
+      <div class="ai-guide" id="ai-clients">
+        <h3>Assistant integrations</h3>
+        <p>Local installation checks look for apps and commands in common locations. A client may still use cloud models. No account access, automatic sharing or configuration changes.</p>
+        <button id="ai-rescan">Check again</button>
+        <span id="ai-scan" role="status"></span>
+        <details>
+          <summary>OpenCode <span id="ai-opencode"></span></summary>
+          <p>In a trusted project, merge this entry into <code>opencode.json</code> (V2). Preserve existing servers. Save, then use /mcps to check the connection. Ask it to call ${tool} and summarize the results.</p>
+          <pre id="ai-opencode-config"></pre>
+          <button data-link="opencode">OpenCode MCP guide ↗</button>
+        </details>
+        <details>
+          <summary>Claude <span id="ai-claude"></span></summary>
+          <p>Claude Desktop: open Settings → Developer → Edit Config, merge this into claude_desktop_config.json, then fully quit and reopen Claude. Claude Code: merge into .mcp.json in a trusted project, approve the server and check /mcp.</p>
+          <pre id="ai-claude-config"></pre>
+          <p>Ask Claude to call ${tool} and summarize the results. Approve only the expected tool.</p>
+          <button data-link="claude">Claude Desktop MCP guide ↗</button>
+        </details>
+        <details>
+          <summary>ChatGPT <span id="ai-chatgpt"></span></summary>
+          <p>Open ChatGPT and start a new chat. Review the prompt below, copy it and paste it into the chat only if sharing these statistics is allowed. This app’s local stdio MCP server cannot be connected directly through ChatGPT’s remote connector URL.</p>
+          <button data-link="chatgpt">Get ChatGPT ↗</button>
+        </details>
+        <h3>Before configuring OpenCode or Claude</h3>
+        <p>Download and extract ${cli}. Use a synthetic ${dmt ? "CSV with a header and two rows" : "examples/medical.csv from the package"}. Replace both example paths above with absolute paths. On Windows use forward slashes, e.g. C:/Tools/${cli}.exe and C:/Data/${sample}. Keep private paths out of version control.</p>
+        <p>${dmt ? "The server profiles one file and can return its SHA-256 fingerprint." : "The sample configuration grants training permission. Use only files you may train on. Export stays disabled."} Restart the server to refresh the snapshot. Other assistant tools may have broader access. Remove the server entry to disconnect.</p>
+        <button data-link="cli">Download ${cli} ↗</button>
+        <h3>Manual prompt for any assistant</h3>
+        <p>Only aggregate statistics are included. Copying places them on your system clipboard. Pasting into a hosted assistant can share them with its provider.</p>
+        <textarea id="ai-prompt" aria-label="Assistant prompt" readonly rows="5"></textarea>
+        <button id="ai-copy">Copy prompt</button>
+        <span id="ai-copy-status" role="status"></span>
+      </div>
       <div class="ai-guide">
         <h3>Run Clowd on this desktop</h3>
         <p>Load a chat model. In Coding → API Server choose Start Server. Select Clowd above and check the connection on port 11435.</p>
@@ -37,6 +77,50 @@ class LocalAISettings extends HTMLElement {
         <button data-link="mullama">Install Mullama CLI ↗</button>
       </div>`;
     const get = (id) => this.querySelector(`#ai-${id}`);
+    const command = `/path/to/${cli}`;
+    get("opencode-config").textContent = JSON.stringify({
+      mcp: { servers: { [server]: { type: "local", command: [command, ...args], protocol: "legacy" } } }
+    }, null, 2);
+    get("claude-config").textContent = JSON.stringify({
+      mcpServers: { [server]: { command, args } }
+    }, null, 2);
+    get("rescan").onclick = async () => {
+      get("rescan").disabled = true;
+      get("scan").textContent = "Checking…";
+      let clients;
+      try {
+        clients = await this.invoke("ai_clients");
+        get("scan").textContent = "Check complete";
+      } catch {
+        get("scan").textContent = "Detection unavailable. Follow the guides manually.";
+      } finally {
+        get("rescan").disabled = false;
+      }
+      for (const name of ["opencode", "claude", "chatgpt"]) {
+        const matches = clients?.filter((c) => c.toLowerCase().startsWith(name));
+        get(name).textContent = !clients ? "Unknown" :
+          matches.length ? `Detected: ${matches.join(", ")}` : "Not detected";
+      }
+      if (clients?.includes("Codex CLI")) get("scan").textContent += " · Codex CLI detected separately";
+    };
+    this.showClients = (stats) => {
+      get("rescan").click();
+      get("copy-status").textContent = "";
+      get("copy").disabled = !stats;
+      get("prompt").value = stats
+        ? (dmt ? "Suggest two data quality checks. Do not infer ownership or value. " :
+          "Explain final mean training reward (+1/-1) versus held-out accuracy for this one-step contextual bandit. Suggest one experiment. ") + JSON.stringify(stats)
+        : dmt ? "Select a dataset in Library first." : "Run a baseline in Sandbox first.";
+    };
+    get("copy").onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(get("prompt").value);
+        get("copy-status").textContent = "Copied";
+      } catch {
+        get("prompt").select();
+        get("copy-status").textContent = "Use Ctrl+C or ⌘C to copy.";
+      }
+    };
     const runtime = get("runtime"), port = get("port"), model = get("model");
     const token = get("token"), message = get("message"), check = get("check");
     const defaults = { clowd: 11435, mullama: 8080 };

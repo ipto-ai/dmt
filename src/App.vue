@@ -124,6 +124,7 @@ function save(changes) {
   store.value = next;
 }
 function go(index) {
+  if (index === 4) ai.value.showClients(current.value && statistics(current.value));
   page.value = index;
   error.value = notice.value = "";
   query.value = "";

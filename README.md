@@ -69,6 +69,12 @@ Select the runtime, enter a token if required, then **Check connection** and sel
 
 In **Library**, expand the review summary to inspect the statistics. Choose **Clowd review** or **Mullama review** to request two checks. Advice never changes scores, permissions or offers.
 
+### OpenCode, Claude and ChatGPT
+
+Open **Settings → Assistant integrations** to check common installation locations or rescan. Expand **OpenCode** for the V2 `mcp.servers` example or **Claude** for Desktop and Claude Code instructions. Extract [dmt-cli](https://github.com/ipto-ai/dmt-cli/releases/latest), replace the two paths in the example and ask the assistant to call `dmt_profile`. This shares statistics and a fingerprint for the configured file. A client can send results to its provider.
+
+For **ChatGPT**, select a dataset, return to Settings and review the manual prompt before copying it into a chat. This uses aggregate statistics without the fingerprint. Detection is best effort and never connects accounts.
+
 ## Train on a verified delivery
 
 When you have permission for local training, use [RL-studio](https://github.com/ipto-ai/RL-studio) to test how an agent handles new examples. Remove identifying details before creating an offer. Select **Import data → Verify a DMT delivery** in RL-studio, choose your observation and action columns, then open the original labeled file and its matching offer. Verification alone grants no training rights.

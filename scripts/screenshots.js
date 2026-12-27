@@ -274,6 +274,7 @@ try {
           window.modelInput = args.profile;
           return "Check the units.";
         }
+        if (cmd === "ai_clients") return ["OpenCode Desktop", "Claude Code"];
         if (cmd === "ai_models") return ["clowd"];
         if (cmd === "ai_advice") {
           window.sentStats = args.stats;
@@ -303,6 +304,15 @@ try {
     await page.getByText("What Mullama review reads").click();
   }
   await click("Settings");
+  await page.getByText("Detected: OpenCode Desktop").waitFor();
+  assert.equal(await page.locator("#ai-claude").textContent(), "Detected: Claude Code");
+  assert.equal(await page.locator("#ai-chatgpt").textContent(), "Not detected");
+  const config = JSON.parse(await page.locator("#ai-opencode-config").textContent());
+  assert.deepEqual(config.mcp.servers["ipto-dmt"].command.slice(1),
+    ["mcp", "--file", "/path/to/observations.csv"]);
+  const preview = await page.locator("#ai-prompt").inputValue();
+  assert(preview.endsWith(await page.evaluate(() => window.modelInput)));
+  assert(!/hash|png|csv/i.test(preview));
   await page.locator("#ai-runtime").selectOption("clowd");
   assert.equal(await page.locator("#ai-port").inputValue(), "11435");
   await page.locator("#ai-token").fill("sample-session-only");

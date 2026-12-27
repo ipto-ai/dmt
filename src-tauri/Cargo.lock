@@ -1031,6 +1031,7 @@ name = "dmt"
 version = "2.0.0-alpha.2"
 dependencies = [
  "axum",
+ "dirs 7.0.0",
  "if-addrs",
  "mullama",
  "open",
@@ -1042,6 +1043,7 @@ dependencies = [
  "tauri-build",
  "tokio",
  "uuid",
+ "windows",
 ]
 
 [[package]]

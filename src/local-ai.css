@@ -69,3 +69,32 @@ local-ai-settings .ai-guide code {
 local-ai-settings .ai-guide button {
   margin: 10px 8px 0 0;
 }
+#ai-clients details {
+  margin-top: 12px;
+  border-top: 1px solid var(--line, #dbe4df);
+  padding-top: 12px;
+}
+#ai-clients summary {
+  cursor: pointer;
+  font-weight: 650;
+}
+#ai-clients span {
+  margin-left: 8px;
+  font-size: 13px;
+  font-weight: 500;
+}
+#ai-clients pre,
+#ai-clients textarea {
+  width: 100%;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+  padding: 12px;
+  margin-top: 12px;
+  border: 1px solid #cfdbd7;
+  border-radius: 9px;
+  font: 13px/1.5 monospace;
+}
+#ai-clients p code {
+  display: inline;
+}

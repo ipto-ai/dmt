@@ -98,6 +98,7 @@ fn main() {
             local_ai::ai_models,
             local_ai::ai_advice,
             local_ai::ai_link,
+            local_ai::ai_clients,
             review,
             save_offer,
             save_recovery,

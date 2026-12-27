@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- Settings detects common OpenCode, Claude and ChatGPT installations and offers MCP setup instructions and a copyable dataset review prompt.
+
 - Added Settings for Clowd desktop and Mullama CLI, with setup links, model discovery and on-demand reviews of dataset statistics. Embedded GGUF review remains the default.
 
 - Removed the desktop title bar. Drag or double-click the workspace or recovery header and use its buttons to minimize, maximize, restore or close the window.
