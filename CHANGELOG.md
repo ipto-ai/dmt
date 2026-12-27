@@ -12,7 +12,7 @@
 
 - Reviewed desktop contributions improve CSV guidance, file labels, workspace recovery and removal confirmations. Added cross-app tests for Unicode submissions and long offers.
 
-Contributors since alpha.2: Dipankar Sarkar, Abhishek Krishna and AndrewDisco. [Full changes](https://github.com/ipto-ai/dmt/compare/v2.0.0-alpha.2...main).
+Contributors since alpha.2: [Dipankar Sarkar](https://github.com/dipankar), Abhishek Krishna and AndrewDisco. [Full changes](https://github.com/ipto-ai/dmt/compare/v2.0.0-alpha.2...main).
 
 ## [v2.0.0-alpha.2](https://github.com/ipto-ai/dmt/releases/tag/v2.0.0-alpha.2) — 2026-12-26
 
