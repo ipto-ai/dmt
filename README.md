@@ -19,7 +19,7 @@
 
 ![dmt library showing completeness, duplicate rows and uneven records for a coastal temperature dataset](docs/images/library.png)
 
-**IPTO is a data network** connecting people and organizations that have data with people, applications and AI agents that need permission to use it. dmt is where contributors prepare their data before deciding whether to share it.
+IPTO is building a data supply network where contributors can set terms and AI labs can check a delivery. Use dmt to inspect files and prepare an offer before deciding what to share.
 
 For example, a coastal research team can send field notes from a phone, check a table of readings for gaps and offer a research license for that table. A buyer can compare the delivered file with the fingerprint in the offer. The field notes stay on the team's devices.
 
@@ -58,7 +58,17 @@ The score is the rounded arithmetic mean of three percentages: filled cells with
 The score says nothing about accuracy, representativeness, ownership or market value. A complete table can still contain incorrect data.
 </details>
 
+## Prepare the delivery from The Data Merchants
+
+In [Chapter 9 of *The Data Merchants*](https://github.com/ipto-ai/the-data-merchants#try-chapter-9-with-the-tools), a lab needs to know which version of an accountant's work it received. Try the contributor's side with the [fictional finance CSV](https://github.com/ipto-ai/RL-studio/blob/v0.1.0-alpha.2/examples/finance.csv). Use **Download raw file**, then import it into **Library**.
+
+1. Check for **48 rows and three columns**. A complete row can still recommend paying a duplicate invoice. Review the reasoning separately.
+2. Choose **Create offer**, use fictional contact details and describe the permitted research use. Export the offer as `finance-offer.json`.
+3. Open **Verify delivery**. Compare the offer with the original, then with a copy where you changed one amount. Keep the matching original for [the RL-studio exercise](#train-on-a-verified-delivery).
+
 ## Local AI settings
+
+The server connections and assistant guides below are available in [builds from main](#development). The alpha.2 installers support embedded GGUF review.
 
 In the desktop app, open **Settings → Local AI**. Keep the default embedded Mullama option to choose a GGUF file for each review, or connect to a server on this computer:
 
