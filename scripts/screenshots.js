@@ -274,6 +274,11 @@ try {
           window.modelInput = args.profile;
           return "Check the units.";
         }
+        if (cmd === "ai_models") return ["clowd"];
+        if (cmd === "ai_advice") {
+          window.sentStats = args.stats;
+          return "Review the sample size.";
+        }
         if (cmd === "interfaces") return ["192.168.1.10", "100.101.1.2"];
         if (cmd === "share") return `http://${args.ip}:1234/example`;
         if (cmd === "pending") return waiting ? ["message.txt", 5] : null;
@@ -297,6 +302,18 @@ try {
     assert(!/name|hash|png|csv/i.test(shown));
     await page.getByText("What Mullama review reads").click();
   }
+  await click("Settings");
+  await page.locator("#ai-runtime").selectOption("clowd");
+  assert.equal(await page.locator("#ai-port").inputValue(), "11435");
+  await page.locator("#ai-token").fill("sample-session-only");
+  await click("Check connection");
+  await page.getByText(/Connected · 1 model/).waitFor();
+  assert(!await page.evaluate(() => JSON.stringify(localStorage).includes("sample-session-only")));
+  await click("Library");
+  await click("Clowd review");
+  await page.getByText(/Review the sample size/).waitFor();
+  assert.deepEqual(await page.evaluate(() => window.sentStats),
+    JSON.parse(await page.locator(".model-input code").textContent()));
   await click("Mobile");
   await click("Find network addresses");
   const address = page.getByLabel("Desktop address");

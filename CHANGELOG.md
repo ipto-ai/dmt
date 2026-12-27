@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- Added Settings for Clowd desktop and Mullama CLI, with setup links, model discovery and on-demand reviews of dataset statistics. Embedded GGUF review remains the default.
+
 - Removed the desktop title bar. Drag or double-click the workspace or recovery header and use its buttons to minimize, maximize, restore or close the window.
 
 - Reviewed desktop contributions improve CSV guidance, file labels, workspace recovery and removal confirmations. Added cross-app tests for Unicode submissions and long offers.

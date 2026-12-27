@@ -2,7 +2,30 @@
 
 use mullama::{Context, ContextParams, Model};
 use std::sync::Arc;
+mod local_ai;
 mod mobile;
+
+fn advice_prompt(stats: &serde_json::Value) -> Result<String, String> {
+    let fields = stats.as_object().ok_or("Expected profile statistics")?;
+    for (key, value) in fields {
+        let allowed = match key.as_str() {
+            "type" => matches!(
+                value.as_str(),
+                Some("Table" | "Photo" | "Audio" | "Video" | "Text" | "File")
+            ),
+            "scores" => value
+                .as_array()
+                .is_some_and(|a| a.len() <= 3 && a.iter().all(|n| n.is_number())),
+            "bytes" | "count" | "columns" | "missing" | "duplicates" | "irregular" | "score"
+            | "width" | "height" | "seconds" | "lines" | "characters" => value.is_number(),
+            _ => false,
+        };
+        if !allowed {
+            return Err("Unexpected profile field".into());
+        }
+    }
+    Ok(format!("Review these dataset statistics. Give two brief, specific checks before licensing this data. Do not infer ownership or value. Statistics: {stats}"))
+}
 
 #[tauri::command]
 async fn review(profile: String) -> Result<String, String> {
@@ -72,6 +95,9 @@ fn main() {
     tauri::Builder::default()
         .manage(mobile::Session::default())
         .invoke_handler(tauri::generate_handler![
+            local_ai::ai_models,
+            local_ai::ai_advice,
+            local_ai::ai_link,
             review,
             save_offer,
             save_recovery,

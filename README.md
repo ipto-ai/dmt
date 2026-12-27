@@ -58,6 +58,17 @@ The score is the rounded arithmetic mean of three percentages: filled cells with
 The score says nothing about accuracy, representativeness, ownership or market value. A complete table can still contain incorrect data.
 </details>
 
+## Local AI settings
+
+In the desktop app, open **Settings → Local AI**. Keep the default embedded Mullama option to choose a GGUF file for each review, or connect to a server on this computer:
+
+- [Download Clowd](https://github.com/local-llm-net/clowd/releases/latest), load a chat model and [start the API server](https://github.com/local-llm-net/clowd/blob/main/documentation/docs/guides/local-tools.md) on port `11435`. Clowd uses its loaded model.
+- [Install Mullama CLI](https://github.com/local-llm-net/mullama#install) and run `mullama serve --model llama3.2:1b` on port `8080`. This example may download model weights.
+
+Select the runtime, enter a token if required, then **Check connection** and select a chat model. The app remembers the runtime, port and model locally. Re-enter tokens each session. Only connect to a trusted server: requests go to `127.0.0.1`, but the server can log or forward them.
+
+In **Library**, expand the review summary to inspect the statistics. Choose **Clowd review** or **Mullama review** to request two checks. Advice never changes scores, permissions or offers.
+
 ## Train on a verified delivery
 
 When you have permission for local training, use [RL-studio](https://github.com/ipto-ai/RL-studio) to test how an agent handles new examples. Remove identifying details before creating an offer. Select **Import data → Verify a DMT delivery** in RL-studio, choose your observation and action columns, then open the original labeled file and its matching offer. Verification alone grants no training rights.

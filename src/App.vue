@@ -1,8 +1,11 @@
 <script setup>
-import { computed, nextTick, ref } from "vue";
+import { computed, nextTick, ref, onMounted } from "vue";
+import "./local-ai.js";
+import "./local-ai.css";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import {
   Database,
+  Settings,
   Tags,
   ShieldCheck,
   HardDrive,
@@ -52,7 +55,17 @@ import mark from "../mark.svg";
 
 const props = defineProps(["workspace"]);
 
-const tabs = ["Library", "Offers", "Verify delivery", "Mobile"];
+const tabs = ["Library", "Offers", "Verify delivery", "Mobile", "Settings"];
+const ai = ref(null);
+const runtime = ref("embedded");
+function syncRuntime() {
+  runtime.value = ai.value.runtime;
+  advice.value = {};
+}
+onMounted(() => {
+  ai.value.invoke = invoke;
+  syncRuntime();
+});
 const connected = ref(false);
 const size = formatSize;
 const fileIcon = (f) =>
@@ -221,7 +234,9 @@ function review() {
         "Open the desktop app to choose a trusted GGUF model for Mullama.",
       );
     advice.value[hash] =
-      (await invoke("review", { profile })) || "Model returned no guidance.";
+      (runtime.value === "embedded"
+        ? await invoke("review", { profile })
+        : await ai.value.explain(JSON.parse(profile))) || "Model returned no guidance.";
   });
 }
 async function askRemove(item) {
@@ -255,7 +270,7 @@ function remove(item) {
       @click="go(i)"
       :disabled="busy || connected"
     >
-      <component :is="[Database, Tags, ShieldCheck, Smartphone][i]" />{{
+      <component :is="[Database, Tags, ShieldCheck, Smartphone, Settings][i]" />{{
         label
       }}
       <b v-if="i < 2">{{ i ? offers.length : files.length }}</b>
@@ -290,6 +305,7 @@ function remove(item) {
                 "My offers",
                 "Verify delivery",
                 "Mobile companion",
+                "Settings",
               ][page]
             }}
           </h1>
@@ -300,6 +316,7 @@ function remove(item) {
                 "Share terms and fingerprints directly with buyers.",
                 "Compare a delivered file with a seller’s offer.",
                 "Receive photos, videos, messages and files over Tailscale or a trusted LAN.",
+                "Choose how to review dataset statistics. File contents stay out of AI requests.",
               ][page]
             }}
           </p>
@@ -322,6 +339,13 @@ function remove(item) {
       <p role="status" :class="{ error }">
         {{ busy ? "Working locally…" : error || notice }}
       </p>
+      <component
+        :is="'local-ai-settings'"
+        ref="ai"
+        embedded
+        v-show="page === 4"
+        @runtime-change="syncRuntime"
+      />
       <Mobile
         v-if="page === 3"
         v-model="connected"
@@ -357,7 +381,7 @@ function remove(item) {
                     Create offer <ArrowRight />
                   </button>
                   <button @click="review" :disabled="busy">
-                    <Sparkles /> Mullama review
+                    <Sparkles /> {{ runtime === "clowd" ? "Clowd" : "Mullama" }} review
                   </button>
                 </div>
               </div>
@@ -421,7 +445,7 @@ function remove(item) {
               <code>SHA-256 · {{ current.hash }}</code>
             </div>
             <details class="model-input">
-              <summary>What Mullama review reads</summary>
+              <summary>What {{ runtime === "clowd" ? "Clowd" : "Mullama" }} review reads</summary>
               <p>
                 Only these statistics, plus a fixed instruction. Never the file
                 name, location, fingerprint or contents.
@@ -429,7 +453,7 @@ function remove(item) {
               <code>{{ modelInput }}</code>
             </details>
             <p v-if="advice[current.hash]">
-              Mullama · Check this advice before acting:
+              Local AI · Check this advice before acting:
               {{ advice[current.hash] }}
             </p>
           </div>
@@ -487,7 +511,7 @@ function remove(item) {
           </button>
         </template>
       </template>
-      <template v-else>
+      <template v-else-if="page === 1 || page === 2">
         <div v-if="page === 1 ? !offers.length : !incoming" class="card empty">
           <Tags />
           <h2>
