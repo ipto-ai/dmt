@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- Removed the desktop title bar. Drag or double-click the workspace or recovery header and use its buttons to minimize, maximize, restore or close the window.
+
 - Reviewed desktop contributions improve CSV guidance, file labels, workspace recovery and removal confirmations. Added cross-app tests for Unicode submissions and long offers.
 
 Contributors since alpha.2: Dipankar Sarkar, Abhishek Krishna and AndrewDisco. [Full changes](https://github.com/ipto-ai/dmt/compare/v2.0.0-alpha.2...main).

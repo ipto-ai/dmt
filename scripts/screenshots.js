@@ -387,6 +387,44 @@ try {
     ),
   );
   await shot("mobile");
+  // Simulate the desktop bridge separately from the browser-only screenshots.
+  const desktop = await browser.newPage({ viewport: { width: 940, height: 700 } });
+  desktop.setDefaultTimeout(5000);
+  desktop.on("pageerror", (e) => errors.push(e.message));
+  await desktop.addInitScript(() => {
+    window.isTauri = true;
+    window.commands = [];
+    let maximized = false;
+    window.__TAURI_INTERNALS__ = {
+      metadata: { currentWindow: { label: "main" } },
+      async invoke(command) {
+        if (command === "plugin:window|is_maximized") return maximized;
+        window.commands.push(command);
+        if (command === "plugin:window|toggle_maximize") {
+          maximized = !maximized;
+          window.dispatchEvent(new Event("resize"));
+        }
+      },
+    };
+  });
+  await desktop.goto(server.resolvedUrls.local[0]);
+  for (const recovery of [false, true]) {
+    if (recovery) {
+      await desktop.evaluate(() => localStorage.setItem("dmt.workspace.v1", "{"));
+      await desktop.reload();
+      await desktop.locator("main.recovery").waitFor();
+    }
+    await desktop.locator('header[data-tauri-drag-region="deep"]').waitFor();
+    for (const name of ["Minimize", "Maximize", "Restore", "Close window"]) {
+      await desktop.getByRole("button", { name, exact: true }).click();
+    }
+    assert.deepEqual(await desktop.evaluate(() => window.commands), [
+      "plugin:window|minimize",
+      "plugin:window|toggle_maximize",
+      "plugin:window|toggle_maximize",
+      "plugin:window|close",
+    ]);
+  }
   assert.deepEqual(errors, []);
   console.log(
     "Import, offer, export, mismatch, verification, undecodable media, persistence and mobile layout passed.",

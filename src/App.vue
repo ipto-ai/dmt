@@ -31,6 +31,7 @@ import {
   File as FileIcon,
 } from "@lucide/vue";
 import Mobile from "./Mobile.vue";
+import WindowControls from "./WindowControls.vue";
 import Waves from "./Waves.vue";
 import { key } from "./workspace";
 import {
@@ -245,7 +246,7 @@ function remove(item) {
 </script>
 <template>
   <aside>
-    <div class="brand"><img :src="mark" alt="" />dmt</div>
+    <div class="brand" data-tauri-drag-region="deep"><img :src="mark" alt="" draggable="false" />dmt</div>
     <small>Workspace</small>
     <button
       v-for="(label, i) in tabs"
@@ -271,12 +272,13 @@ function remove(item) {
     </footer>
   </aside>
   <main>
-    <header>
+    <header data-tauri-drag-region="deep">
       <PanelsTopLeft /> Workspace <ChevronRight />
       <strong>{{ tabs[page] }}</strong><span class="spacer"></span
       ><span class="badge"
         ><ShieldCheck /> {{ connected ? "Mobile session" : "Local only" }}</span
       >
+      <WindowControls />
     </header>
     <section>
       <div class="row">

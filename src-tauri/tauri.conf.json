@@ -10,7 +10,7 @@
   },
   "app": {
     "windows": [
-      { "title": "dmt", "width": 1240, "height": 820, "minWidth": 940, "minHeight": 700 }
+      { "title": "dmt", "decorations": false, "width": 1240, "height": 820, "minWidth": 940, "minHeight": 700 }
     ],
     "security": {
       "csp": "default-src 'self'; connect-src 'self' ipc: http://ipc.localhost; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src blob:"

@@ -3,6 +3,7 @@ import { computed, ref } from "vue";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { Download, RotateCcw, Trash2 } from "@lucide/vue";
 import { key } from "./workspace";
+import WindowControls from "./WindowControls.vue";
 
 const props = defineProps(["problem", "raw"]);
 const confirming = ref(false),
@@ -52,6 +53,10 @@ function reset() {
 }
 </script>
 <template>
+  <header v-if="isTauri()" data-tauri-drag-region="deep">
+    <strong>dmt</strong> Recovery <span class="spacer"></span>
+    <WindowControls />
+  </header>
   <main class="recovery">
     <h1>Your workspace could not be opened</h1>
     <p>{{ text }}</p>
