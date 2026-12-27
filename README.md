@@ -15,6 +15,8 @@
   <p><code>Alpha</code> &nbsp; <code>Tauri 2</code> &nbsp; <code>Rust + Vue</code> &nbsp; <code>Embedded Mullama</code> &nbsp; <a href="LICENSE">MIT</a></p>
 </div>
 
+[Release plan](RELEASES.md) · Related resources: [AI Data Provenance](https://github.com/ipto-ai/awesome-ai-data-provenance#readme)
+
 ![dmt library showing completeness, duplicate rows and uneven records for a coastal temperature dataset](docs/images/library.png)
 
 **IPTO is a data network** connecting people and organizations that have data with people, applications and AI agents that need permission to use it. dmt is where contributors prepare their data before deciding whether to share it.
