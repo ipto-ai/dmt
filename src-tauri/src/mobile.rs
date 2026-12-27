@@ -50,6 +50,7 @@ pub fn pending(session: tauri::State<Session>) -> Result<Option<(String, usize)>
 
 #[tauri::command]
 pub async fn decide(
+    app: tauri::AppHandle,
     accept: bool,
     session: tauri::State<'_, Session>,
 ) -> Result<tauri::ipc::Response, String> {
@@ -85,6 +86,7 @@ pub async fn decide(
         .save_file()
         .await
         .ok_or("Save cancelled; resend from phone to retry.")?;
+    crate::storage::check_destination(&app, file.path())?;
     file.write(&upload.data).await.map_err(|e| e.to_string())?;
     Ok(tauri::ipc::Response::new(upload.data.to_vec()))
 }

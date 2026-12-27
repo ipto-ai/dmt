@@ -80,7 +80,13 @@ function decide(accept) {
     const data = await invoke("decide", { accept });
     pending.value = null;
     if (accept) {
-      await props.receive(new File([data], name));
+      try {
+        await props.receive(new File([data], name));
+      } catch (e) {
+        throw Error(
+          `File saved to your chosen location, but the profile was not added. ${e.message || e}`,
+        );
+      }
       message.value = "Assessment saved to the library.";
     } else message.value = "Upload discarded.";
   });

@@ -129,6 +129,63 @@ try {
   await page.getByRole("button", { name: "Create offer" }).waitFor();
   await page.mouse.move(0, 0);
   await shot("library");
+  await click("Storage");
+  await page.getByText(/4 profiles · 1 offer/).waitFor();
+  const backupDownload = page.waitForEvent("download");
+  await click("Export backup");
+  const backup = await readFile(await (await backupDownload).path());
+  const stored = JSON.parse(backup);
+  assert.equal(stored.files.length, 4);
+  assert.deepEqual(stored.offers, [original]);
+  assert(!backup.toString().includes("station,date"));
+  const beforeCleanup = await page.evaluate(
+    () => localStorage["dmt.workspace.v1"],
+  );
+  await click("Clear workspace");
+  await page.getByRole("dialog").getByText("Cancel").click();
+  assert.equal(
+    await page.evaluate(() => localStorage["dmt.workspace.v1"]),
+    beforeCleanup,
+  );
+  await click("Remove unlisted profiles");
+  await click("Confirm change");
+  await page.getByText("1 profile · 1 offer", { exact: true }).waitFor();
+  const restore = (buffer) =>
+    input.setInputFiles({
+      name: "backup.json",
+      mimeType: "application/json",
+      buffer,
+    });
+  await restore(Buffer.from("{"));
+  await status("Invalid DMT workspace");
+  assert.deepEqual(await listings(), [original]);
+  await restore(backup);
+  await page
+    .getByRole("dialog")
+    .getByText(/After: 4 profiles/)
+    .waitFor();
+  await click("Confirm change");
+  await status("Workspace restored");
+  await page.reload();
+  assert.equal(await page.locator(".list button").count(), 4);
+  await click("Storage");
+  const many = Array.from({ length: 105 }, (_, i) => ({
+    ...stored.files[0],
+    name: `Record ${i}.csv`,
+    hash: i.toString(16).padStart(64, "0"),
+  }));
+  await restore(Buffer.from(JSON.stringify({ files: many, offers: [] })));
+  await click("Confirm change");
+  await status("Workspace restored");
+  await click("Library");
+  assert.equal(await page.locator(".list button").count(), 100);
+  await click("Show more profiles");
+  assert.equal(await page.locator(".list button").count(), 105);
+  await click("Storage");
+  await restore(backup);
+  await click("Confirm change");
+  await status("Workspace restored");
+  await click("Library");
   // Clearing a search from the empty result restores every entry and focus.
   const rows = page.locator(".list button.grid");
   const names = () => rows.locator("strong").allInnerTexts();
@@ -305,11 +362,19 @@ try {
   }
   await click("Settings");
   await page.getByText("Detected: OpenCode Desktop").waitFor();
-  assert.equal(await page.locator("#ai-claude").textContent(), "Detected: Claude Code");
+  assert.equal(
+    await page.locator("#ai-claude").textContent(),
+    "Detected: Claude Code",
+  );
   assert.equal(await page.locator("#ai-chatgpt").textContent(), "Not detected");
-  const config = JSON.parse(await page.locator("#ai-opencode-config").textContent());
-  assert.deepEqual(config.mcp.servers["ipto-dmt"].command.slice(1),
-    ["mcp", "--file", "/path/to/observations.csv"]);
+  const config = JSON.parse(
+    await page.locator("#ai-opencode-config").textContent(),
+  );
+  assert.deepEqual(config.mcp.servers["ipto-dmt"].command.slice(1), [
+    "mcp",
+    "--file",
+    "/path/to/observations.csv",
+  ]);
   const preview = await page.locator("#ai-prompt").inputValue();
   assert(preview.endsWith(await page.evaluate(() => window.modelInput)));
   assert(!/hash|png|csv/i.test(preview));
@@ -318,12 +383,18 @@ try {
   await page.locator("#ai-token").fill("sample-session-only");
   await click("Check connection");
   await page.getByText(/Connected · 1 model/).waitFor();
-  assert(!await page.evaluate(() => JSON.stringify(localStorage).includes("sample-session-only")));
+  assert(
+    !(await page.evaluate(() =>
+      JSON.stringify(localStorage).includes("sample-session-only"),
+    )),
+  );
   await click("Library");
   await click("Clowd review");
   await page.getByText(/Review the sample size/).waitFor();
-  assert.deepEqual(await page.evaluate(() => window.sentStats),
-    JSON.parse(await page.locator(".model-input code").textContent()));
+  assert.deepEqual(
+    await page.evaluate(() => window.sentStats),
+    JSON.parse(await page.locator(".model-input code").textContent()),
+  );
   await click("Mobile");
   await click("Find network addresses");
   const address = page.getByLabel("Desktop address");
@@ -415,7 +486,9 @@ try {
   );
   await shot("mobile");
   // Simulate the desktop bridge separately from the browser-only screenshots.
-  const desktop = await browser.newPage({ viewport: { width: 940, height: 700 } });
+  const desktop = await browser.newPage({
+    viewport: { width: 940, height: 700 },
+  });
   desktop.setDefaultTimeout(5000);
   desktop.on("pageerror", (e) => errors.push(e.message));
   await desktop.addInitScript(() => {
@@ -425,6 +498,7 @@ try {
     window.__TAURI_INTERNALS__ = {
       metadata: { currentWindow: { label: "main" } },
       async invoke(command) {
+        if (command === "workspace_read") return { raw: null, revision: null };
         if (command === "plugin:window|is_maximized") return maximized;
         window.commands.push(command);
         if (command === "plugin:window|toggle_maximize") {
@@ -437,7 +511,9 @@ try {
   await desktop.goto(server.resolvedUrls.local[0]);
   for (const recovery of [false, true]) {
     if (recovery) {
-      await desktop.evaluate(() => localStorage.setItem("dmt.workspace.v1", "{"));
+      await desktop.evaluate(() =>
+        localStorage.setItem("dmt.workspace.v1", "{"),
+      );
       await desktop.reload();
       await desktop.locator("main.recovery").waitFor();
     }

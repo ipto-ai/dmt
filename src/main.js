@@ -2,9 +2,13 @@ import { createApp } from "vue";
 import "@fontsource-variable/inter";
 import App from "./App.vue";
 import Recovery from "./Recovery.vue";
-import { load } from "./workspace";
+import { repository } from "./workspace";
+import { invoke, isTauri } from "@tauri-apps/api/core";
 import "./style.css";
-const { store, ...damage } = load();
-createApp(store ? App : Recovery, store ? { workspace: store } : damage).mount(
-  "#app",
-);
+const db = repository(isTauri() ? invoke : null);
+db.open().then(({ store, ...damage }) => {
+  createApp(
+    store ? App : Recovery,
+    store ? { workspace: store, db } : { ...damage, db },
+  ).mount("#app");
+});

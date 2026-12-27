@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- Added Storage with disk and workspace usage, JSON backup and restore, and confirmed cleanup of profiles and offers. Desktop builds migrate webview records into a local workspace file and reject stale writes.
+
 - Settings detects common OpenCode, Claude and ChatGPT installations and offers MCP setup instructions and a copyable dataset review prompt.
 
 - Added Settings for Clowd desktop and Mullama CLI, with setup links, model discovery and on-demand reviews of dataset statistics. Embedded GGUF review remains the default.

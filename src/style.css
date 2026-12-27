@@ -68,6 +68,7 @@ svg {
 }
 aside {
   position: fixed;
+  overflow-y: auto;
   inset: 0 auto 0 0;
   width: var(--nav);
   background: white;

@@ -2,10 +2,9 @@
 import { computed, ref } from "vue";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { Download, RotateCcw, Trash2 } from "@lucide/vue";
-import { key } from "./workspace";
 import WindowControls from "./WindowControls.vue";
 
-const props = defineProps(["problem", "raw"]);
+const props = defineProps(["problem", "raw", "db", "detail"]);
 const confirming = ref(false),
   notice = ref(""),
   error = ref("");
@@ -46,8 +45,8 @@ function download() {
   });
 }
 function reset() {
-  attempt(() => {
-    localStorage.removeItem(key);
+  attempt(async () => {
+    await props.db.reset();
     reload();
   });
 }
@@ -60,9 +59,16 @@ function reset() {
   <main class="recovery">
     <h1>Your workspace could not be opened</h1>
     <p>{{ text }}</p>
+    <p v-if="detail">{{ detail }}</p>
     <p>Nothing has been changed. Your original files are not affected.</p>
     <div class="row">
       <button class="primary" @click="reload"><RotateCcw /> Try again</button>
+      <button
+        v-if="db.native"
+        @click="attempt(() => invoke('workspace_folder'))"
+      >
+        Open storage folder
+      </button>
       <template v-if="problem !== 'unavailable'">
         <button @click="download"><Download /> Export recovery copy</button>
         <button v-if="!confirming" @click="confirming = true">

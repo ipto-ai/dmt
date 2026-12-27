@@ -4,6 +4,7 @@ use mullama::{Context, ContextParams, Model};
 use std::sync::Arc;
 mod local_ai;
 mod mobile;
+mod storage;
 
 fn advice_prompt(stats: &serde_json::Value) -> Result<String, String> {
     let fields = stats.as_object().ok_or("Expected profile statistics")?;
@@ -61,7 +62,7 @@ fn local_inference_if_configured() {
 }
 
 #[tauri::command]
-async fn save_offer(json: String) -> Result<(), String> {
+async fn save_offer(app: tauri::AppHandle, json: String) -> Result<(), String> {
     if json.len() > 16384 {
         return Err("Offer too large".into());
     }
@@ -74,12 +75,13 @@ async fn save_offer(json: String) -> Result<(), String> {
     if file.path().extension().and_then(|s| s.to_str()) != Some("json") {
         return Err("Choose a .json file".into());
     }
+    storage::check_destination(&app, file.path())?;
     file.write(json.as_bytes()).await.map_err(|e| e.to_string())
 }
 
 #[tauri::command]
 async fn save_recovery(data: String) -> Result<(), String> {
-    if data.len() > 16 * 1024 * 1024 {
+    if data.len() > storage::LIMIT {
         return Err("Recovery copy too large".into());
     }
     let file = rfd::AsyncFileDialog::new()
@@ -88,7 +90,7 @@ async fn save_recovery(data: String) -> Result<(), String> {
         .save_file()
         .await
         .ok_or("Export cancelled")?;
-    file.write(data.as_bytes()).await.map_err(|e| e.to_string())
+    storage::export(file.path(), data.as_bytes())
 }
 
 fn main() {
@@ -102,6 +104,11 @@ fn main() {
             review,
             save_offer,
             save_recovery,
+            storage::workspace_read,
+            storage::workspace_write,
+            storage::workspace_info,
+            storage::workspace_folder,
+            storage::workspace_backup,
             mobile::interfaces,
             mobile::share,
             mobile::stop,

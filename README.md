@@ -5,6 +5,7 @@
   <p>Created by <strong>IPTO</strong> · <a href="LICENSE">MIT licensed</a></p>
   <p>
     <a href="#first-run">First run</a> ·
+    <a href="#storage-and-migration">Storage and backups</a> ·
     <a href="#dmt-mobile">Phone companion</a> ·
     <a href="#direct-sales">Direct sales</a> ·
     <a href="#development">Development</a> ·
@@ -184,7 +185,15 @@ Manual builds produce workflow artifacts. A version tag or manual `release_tag` 
 
 ## Storage and migration
 
-The desktop webview stores filenames, fingerprints, profiles and offers in local storage. Local imports reference the original by fingerprint; dmt does not archive them. Mobile approvals save a separate file where you choose. Removing a profile leaves the file and existing offers intact. Clearing app data removes the library and offers. Back up originals and exported offers separately.
+**In desktop builds from main**, open **Storage** to see the workspace size, free disk space, profile and offer counts, and the size of indexed originals. **Open folder** shows the application data directory containing `library/workspace.json`. DMT records filenames, fingerprints, statistics and offers. The **32 MiB limit applies to the workspace records**. Imported files stay in their original locations. Approved phone transfers are saved separately where you choose.
+
+- **Export backup** saves a readable JSON copy of the profiles and offers to a new filename. Store it privately, preferably on another encrypted drive. Back up originals separately. AI preferences, tokens and source file contents are excluded.
+- **Restore backup** checks the file and shows the counts before replacing the current library and offers. Export the current workspace first. Restore only trusted copies and verify original files before relying on their records.
+- **Remove unlisted profiles** keeps profiles with matching offers. You can also clear profiles, offers or both after reviewing the impact. These operations leave originals, phone downloads, exported copies, AI preferences and existing agreements intact.
+
+The alpha.2 installers use webview storage. On first launch with no native workspace, the new desktop app migrates a valid `dmt.workspace.v1` record and removes the old entry only after the file is saved. **Older builds cannot see the new file.** Close older builds before upgrading. Browser previews still use browser storage and its quota.
+
+Desktop writes use a temporary file in the same folder and replace the workspace after flushing it. If another window changed the file, reopen DMT before retrying. If the workspace is damaged, export a recovery copy before resetting. Preserve unreadable files separately using **Open storage folder**. After reset, restore a known-good backup from **Storage**.
 
 This is a new Tauri workspace. It does not import the former Electron SQLite database, watched folders, model downloads or account settings. Reimport original files manually. Review [security and privacy](SECURITY.md) before using sensitive data.
 

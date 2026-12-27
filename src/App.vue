@@ -1,5 +1,5 @@
 <script setup>
-import { computed, nextTick, ref, onMounted } from "vue";
+import { computed, nextTick, ref, onMounted, watch } from "vue";
 import "./local-ai.js";
 import "./local-ai.css";
 import { invoke, isTauri } from "@tauri-apps/api/core";
@@ -34,9 +34,9 @@ import {
   File as FileIcon,
 } from "@lucide/vue";
 import Mobile from "./Mobile.vue";
+import Storage from "./Storage.vue";
 import WindowControls from "./WindowControls.vue";
 import Waves from "./Waves.vue";
-import { key } from "./workspace";
 import {
   assess,
   offer,
@@ -53,9 +53,16 @@ import { formatSize } from "./size";
 import FileName from "./FileName.vue";
 import mark from "../mark.svg";
 
-const props = defineProps(["workspace"]);
+const props = defineProps(["workspace", "db"]);
 
-const tabs = ["Library", "Offers", "Verify delivery", "Mobile", "Settings"];
+const tabs = [
+  "Library",
+  "Offers",
+  "Verify delivery",
+  "Mobile",
+  "Storage",
+  "Settings",
+];
 const ai = ref(null);
 const runtime = ref("embedded");
 function syncRuntime() {
@@ -76,7 +83,7 @@ const fileIcon = (f) =>
 async function receive(file) {
   const before = selected.value;
   const p = await assess(file).catch(() => assess(file, false));
-  save({ files: [p, ...files.value.filter((f) => f.hash !== p.hash)] });
+  await save({ files: [p, ...files.value.filter((f) => f.hash !== p.hash)] });
   if (selected.value === before) selected.value = p.hash;
 }
 const page = ref(0),
@@ -87,6 +94,11 @@ const page = ref(0),
 const store = ref(props.workspace);
 const files = computed(() => store.value.files);
 const offers = computed(() => store.value.offers);
+const offered = computed(() => new Set(offers.value.map((o) => o.hash)));
+const visible = ref(100);
+watch([page, query], () => {
+  visible.value = 100;
+});
 const selected = ref(files.value[0]?.hash);
 const current = computed(() =>
   files.value.find((x) => x.hash === selected.value),
@@ -118,13 +130,22 @@ const price = (o) =>
     style: "currency",
     currency: "USD",
   });
-function save(changes) {
+async function save(changes) {
   const next = { ...store.value, ...changes };
-  localStorage.setItem(key, JSON.stringify(next));
+  await props.db.write(next);
   store.value = next;
 }
+async function replaceWorkspace(next) {
+  await save(next);
+  selected.value = files.value[0]?.hash;
+  advice.value = {};
+  incoming.value = result.value = null;
+  draft.value = {};
+  ai.value.querySelector("#ai-prompt").value = "";
+}
 function go(index) {
-  if (index === 4) ai.value.showClients(current.value && statistics(current.value));
+  if (index === 5)
+    ai.value.showClients(current.value && statistics(current.value));
   page.value = index;
   error.value = notice.value = "";
   query.value = "";
@@ -170,7 +191,7 @@ function read(event, kind) {
         }
       }
       if (!batch.size) throw Error(failed.join("\n"));
-      save({
+      await save({
         files: [
           ...batch.values(),
           ...files.value.filter((x) => !batch.has(x.hash)),
@@ -198,14 +219,14 @@ function create() {
   editor.value.showModal();
 }
 function submit() {
-  run(() => {
+  run(async () => {
     const listing = offer({
       ...current.value,
       ...draft.value,
       version: 1,
       usdCents: Math.round(Number(draft.value.price) * 100),
     });
-    save({ offers: [listing, ...offers.value] });
+    await save({ offers: [listing, ...offers.value] });
     editor.value.close();
     go(1);
   });
@@ -237,7 +258,8 @@ function review() {
     advice.value[hash] =
       (runtime.value === "embedded"
         ? await invoke("review", { profile })
-        : await ai.value.explain(JSON.parse(profile))) || "Model returned no guidance.";
+        : await ai.value.explain(JSON.parse(profile))) ||
+      "Model returned no guidance.";
   });
 }
 async function askRemove(item) {
@@ -250,10 +272,11 @@ function confirmRemove() {
   remover.value.close();
 }
 function remove(item) {
-  run(() => {
-    if (item.title) save({ offers: offers.value.filter((o) => o !== item) });
+  run(async () => {
+    if (item.title)
+      await save({ offers: offers.value.filter((o) => o !== item) });
     else {
-      save({ files: files.value.filter((f) => f !== item) });
+      await save({ files: files.value.filter((f) => f !== item) });
       delete advice.value[item.hash];
       selected.value = files.value[0]?.hash;
     }
@@ -262,7 +285,9 @@ function remove(item) {
 </script>
 <template>
   <aside>
-    <div class="brand" data-tauri-drag-region="deep"><img :src="mark" alt="" draggable="false" />dmt</div>
+    <div class="brand" data-tauri-drag-region="deep">
+      <img :src="mark" alt="" draggable="false" />dmt
+    </div>
     <small>Workspace</small>
     <button
       v-for="(label, i) in tabs"
@@ -271,9 +296,9 @@ function remove(item) {
       @click="go(i)"
       :disabled="busy || connected"
     >
-      <component :is="[Database, Tags, ShieldCheck, Smartphone, Settings][i]" />{{
-        label
-      }}
+      <component
+        :is="[Database, Tags, ShieldCheck, Smartphone, HardDrive, Settings][i]"
+      />{{ label }}
       <b v-if="i < 2">{{ i ? offers.length : files.length }}</b>
     </button>
     <footer>
@@ -306,6 +331,7 @@ function remove(item) {
                 "My offers",
                 "Verify delivery",
                 "Mobile companion",
+                "Local storage",
                 "Settings",
               ][page]
             }}
@@ -317,6 +343,7 @@ function remove(item) {
                 "Share terms and fingerprints directly with buyers.",
                 "Compare a delivered file with a seller’s offer.",
                 "Receive photos, videos, messages and files over Tailscale or a trusted LAN.",
+                "Manage the records DMT keeps on this device.",
                 "Choose how to review dataset statistics. File contents stay out of AI requests.",
               ][page]
             }}
@@ -344,8 +371,15 @@ function remove(item) {
         :is="'local-ai-settings'"
         ref="ai"
         embedded
-        v-show="page === 4"
+        v-show="page === 5"
         @runtime-change="syncRuntime"
+      />
+      <Storage
+        v-if="page === 4"
+        :store="store"
+        :db="db"
+        :replace="replaceWorkspace"
+        v-model:busy="busy"
       />
       <Mobile
         v-if="page === 3"
@@ -382,7 +416,8 @@ function remove(item) {
                     Create offer <ArrowRight />
                   </button>
                   <button @click="review" :disabled="busy">
-                    <Sparkles /> {{ runtime === "clowd" ? "Clowd" : "Mullama" }} review
+                    <Sparkles />
+                    {{ runtime === "clowd" ? "Clowd" : "Mullama" }} review
                   </button>
                 </div>
               </div>
@@ -446,7 +481,10 @@ function remove(item) {
               <code>SHA-256 · {{ current.hash }}</code>
             </div>
             <details class="model-input">
-              <summary>What {{ runtime === "clowd" ? "Clowd" : "Mullama" }} review reads</summary>
+              <summary>
+                What {{ runtime === "clowd" ? "Clowd" : "Mullama" }} review
+                reads
+              </summary>
               <p>
                 Only these statistics, plus a fixed instruction. Never the file
                 name, location, fingerprint or contents.
@@ -478,7 +516,7 @@ function remove(item) {
               ><small>Quality</small><small>Status</small>
             </div>
             <button
-              v-for="f in filtered"
+              v-for="f in filtered.slice(0, visible)"
               :key="f.hash"
               class="grid"
               :class="{ chosen: selected === f.hash }"
@@ -496,10 +534,8 @@ function remove(item) {
                   >{{ f.score }} / 100</b
                 ><b v-else>—</b></span
               >
-              <span :class="{ listed: offers.some((o) => o.hash === f.hash) }"
-                ><i />{{
-                  offers.some((o) => o.hash === f.hash) ? "Offered" : "Private"
-                }}</span
+              <span :class="{ listed: offered.has(f.hash) }"
+                ><i />{{ offered.has(f.hash) ? "Offered" : "Private" }}</span
               ><ChevronRight />
             </button>
             <p v-if="!filtered.length">
@@ -507,6 +543,9 @@ function remove(item) {
               <button class="quiet" @click="clearSearch">Clear search</button>
             </p>
           </div>
+          <button v-if="filtered.length > visible" @click="visible += 100">
+            Show more profiles ({{ visible }} of {{ filtered.length }})
+          </button>
           <button class="quiet" :disabled="busy" @click="remove(current)">
             <Trash2 /> Remove selected profile · keeps files and offers
           </button>
@@ -528,7 +567,11 @@ function remove(item) {
         </div>
         <article
           class="card offer"
-          v-for="(o, i) in page === 1 ? offers : incoming ? [incoming] : []"
+          v-for="(o, i) in page === 1
+            ? offers.slice(0, visible)
+            : incoming
+              ? [incoming]
+              : []"
           :key="i"
         >
           <div class="row banner">
@@ -570,6 +613,12 @@ function remove(item) {
             }}</strong>
           </div>
         </article>
+        <button
+          v-if="page === 1 && offers.length > visible"
+          @click="visible += 100"
+        >
+          Show more offers ({{ visible }} of {{ offers.length }})
+        </button>
         <p>
           Offers are unsigned. Confirm identity, rights and terms independently.
           Arrange payment and delivery directly.
