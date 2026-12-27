@@ -18,6 +18,8 @@
 
 [Release plan](RELEASES.md) · Related resources: [AI Data Provenance](https://github.com/ipto-ai/awesome-ai-data-provenance#readme)
 
+[Shared IPTO roadmap](https://github.com/ipto-ai/.github/blob/main/ROADMAP.md#one-delivery-across-11-projects) · [Help review the terms before approving a paired delivery](https://github.com/ipto-ai/dmt/issues/80)
+
 ![dmt library showing completeness, duplicate rows and uneven records for a coastal temperature dataset](docs/images/library.png)
 
 IPTO is building a data supply network where contributors can set terms and AI labs can check a delivery. Use dmt to inspect files and prepare an offer before deciding what to share.
