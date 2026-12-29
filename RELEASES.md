@@ -2,7 +2,7 @@
 
 [Changelog](CHANGELOG.md) · [Published releases](https://github.com/ipto-ai/dmt/releases) · [All IPTO projects](https://github.com/ipto-ai/.github/blob/main/RELEASES.md)
 
-These are proposed versions. The linked milestones track scope. Dates depend on the checks below.
+The [alpha.3 integration release](https://github.com/ipto-ai/dmt/releases/tag/v2.0.0-alpha.3) adds the supplier workspace, storage and assistant settings. The original milestones below track outstanding work separately. See the changelog for what shipped.
 
 ## [v2.0.0-alpha.3](https://github.com/ipto-ai/dmt/milestone/1) — Review and recover a delivery
 

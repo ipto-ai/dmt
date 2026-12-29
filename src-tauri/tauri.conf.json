@@ -23,7 +23,7 @@
     "license": "MIT",
     "licenseFile": "../LICENSE",
     "macOS": { "minimumSystemVersion": "12.0" },
-    "windows": { "wix": { "version": "2.0.0.2" } },
+    "windows": { "wix": { "version": "2.0.0.3" } },
     "resources": {
       "../LICENSE": "licenses/dmt.txt",
       "../node_modules/@fontsource-variable/inter/LICENSE": "licenses/Inter-OFL.txt"

@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+## [v2.0.0-alpha.3](https://github.com/ipto-ai/dmt/releases/tag/v2.0.0-alpha.3) — 2026-12-29
+
+- Added an optional **Network** workspace. Preview supplier listing metadata, find matched requests and review replies, drives, offers and orders. Connected features require the supplier API rollout and an approved account. Local files stay on the device.
+
 - Added Storage with disk and workspace usage, JSON backup and restore, and confirmed cleanup of profiles and offers. Desktop builds migrate webview records into a local workspace file and reject stale writes.
 
 - Settings detects common OpenCode, Claude and ChatGPT installations and offers MCP setup instructions and a copyable dataset review prompt.
@@ -14,7 +18,7 @@
 
 - Reviewed desktop contributions improve CSV guidance, file labels, workspace recovery and removal confirmations. Added cross-app tests for Unicode submissions and long offers.
 
-Contributors since alpha.2: [Dipankar Sarkar](https://github.com/dipankar), Abhishek Krishna and AndrewDisco. [Full changes](https://github.com/ipto-ai/dmt/compare/v2.0.0-alpha.2...main).
+Contributors since alpha.2: [Dipankar Sarkar](https://github.com/dipankar), Abhishek Krishna and AndrewDisco. [Full changes](https://github.com/ipto-ai/dmt/compare/v2.0.0-alpha.2...v2.0.0-alpha.3).
 
 ## [v2.0.0-alpha.2](https://github.com/ipto-ai/dmt/releases/tag/v2.0.0-alpha.2) — 2026-12-26
 

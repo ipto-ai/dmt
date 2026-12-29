@@ -63,7 +63,9 @@ The score says nothing about accuracy, representativeness, ownership or market v
 
 ## Supplier Network
 
-In [desktop builds from source](#development), **Library → Find matching demand** suggests a modality and volume for the selected file. For example, the sample CSV suggests tabular data and four rows. The suggestion stays local and puts matching modalities first among the requests available to your business. Open **Network** directly to start without a file.
+From alpha.3, **Library → Find matching demand** suggests a modality and volume for the selected file. For example, the sample CSV suggests tabular data and four rows. The suggestion stays local and puts matching modalities first among the requests available to your business. Open **Network** directly to start without a file.
+
+Connected features require the supplier API rollout and an approved account. See [IPTO Network](https://github.com/ipto-ai/ipto-network) for CLI and MCP access or the [SDK](https://github.com/ipto-ai/ipto-sdk) to integrate another application.
 
 1. **Connect to Network** checks your session. If prompted, enter the displayed code in the official workspace in your browser and approve only your own device. Cancel or leave the page to stop waiting. Local tools work offline; startup and imports never sign you in.
 2. Check **Profile** and **Matches**. Choose **Use in listing** or **New listing**, correct the suggestions and preview exactly what you intend to share. **Create draft** sends those fields to your IPTO workspace. Under **Listings**, check the saved draft and choose **Submit for review** separately. Finish edits in the browser.
@@ -81,7 +83,7 @@ In [Chapter 9 of *The Data Merchants*](https://github.com/ipto-ai/the-data-merch
 
 ## Local AI settings
 
-The server connections and assistant guides below are available in [builds from main](#development). The alpha.2 installers support embedded GGUF review.
+The server connections and assistant guides below are available from alpha.3. Embedded GGUF review remains the default.
 
 In the desktop app, open **Settings → Local AI**. Keep the default embedded Mullama option to choose a GGUF file for each review, or connect to a server on this computer:
 
@@ -197,7 +199,7 @@ Manual builds produce workflow artifacts. A version tag or manual `release_tag` 
 
 ## Storage and migration
 
-**In desktop builds from main**, open **Storage** to see the workspace size, free disk space, profile and offer counts, and the size of indexed originals. **Open folder** shows the application data directory containing `library/workspace.json`. DMT records filenames, fingerprints, statistics and offers. The **32 MiB limit applies to the workspace records**. Imported files stay in their original locations. Approved phone transfers are saved separately where you choose.
+**From alpha.3**, open **Storage** to see the workspace size, free disk space, profile and offer counts, and the size of indexed originals. **Open folder** shows the application data directory containing `library/workspace.json`. DMT records filenames, fingerprints, statistics and offers. The **32 MiB limit applies to the workspace records**. Imported files stay in their original locations. Approved phone transfers are saved separately where you choose.
 
 - **Export backup** saves a readable JSON copy of the profiles and offers to a new filename. Store it privately, preferably on another encrypted drive. Back up originals separately. AI preferences, tokens and source file contents are excluded.
 - **Restore backup** checks the file and shows the counts before replacing the current library and offers. Export the current workspace first. Restore only trusted copies and verify original files before relying on their records.

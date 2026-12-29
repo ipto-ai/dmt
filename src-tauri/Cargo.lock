@@ -1104,7 +1104,7 @@ dependencies = [
 
 [[package]]
 name = "dmt"
-version = "2.0.0-alpha.2"
+version = "2.0.0-alpha.3"
 dependencies = [
  "axum",
  "dirs 7.0.0",
