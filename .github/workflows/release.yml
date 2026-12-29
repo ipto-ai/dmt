@@ -66,20 +66,20 @@ jobs:
         if: ${{ !cancelled() && (success() || steps.deb.outcome == 'success') }}
         shell: bash
         run: |
-          mkdir packages
+          mkdir desktop-installers
           shopt -s nullglob
           for file in src-tauri/target/release/bundle/{msi,nsis,deb,appimage,dmg}/dmt_*.{msi,exe,deb,AppImage,dmg}; do
             test -s "$file"
-            cp "$file" "packages/$PLATFORM-$(basename "$file")"
+            cp "$file" "desktop-installers/$PLATFORM-$(basename "$file")"
           done
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() && (success() || steps.deb.outcome == 'success') }}
         with:
           name: ${{ env.PLATFORM }}
-          path: packages/*
+          path: desktop-installers/*
           if-no-files-found: error
   draft:
-    if: ${{ !cancelled() && !inputs.linux_only && (startsWith(github.ref, 'refs/tags/v') || startsWith(inputs.release_tag, 'v')) }}
+    if: ${{ success() && !inputs.linux_only && (startsWith(github.ref, 'refs/tags/v') || startsWith(inputs.release_tag, 'v')) }}
     needs: build
     runs-on: ubuntu-latest
     permissions:
@@ -87,18 +87,30 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          path: packages
+          path: desktop-installers
           merge-multiple: true
       - name: Create draft with SHA-256 checksums
-        working-directory: packages
+        working-directory: desktop-installers
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ inputs.release_tag || github.ref_name }}
         run: |
           [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z0-9.-]+)?$ ]]
-          sha256sum * > SHA256SUMS
+          version="${RELEASE_TAG#v}"
+          files=(
+            "linux-x64-dmt_${version}_amd64.AppImage"
+            "linux-x64-dmt_${version}_amd64.deb"
+            "macos-arm64-dmt_${version}_aarch64.dmg"
+            "macos-x64-dmt_${version}_x64.dmg"
+            "windows-x64-dmt_${version}_x64-setup.exe"
+            "windows-x64-dmt_${version}_x64_en-US.msi"
+          )
+          for file in "${files[@]}"; do
+            [[ -f "$file" && -s "$file" ]] || { echo "Missing installer: $file"; exit 1; }
+          done
+          sha256sum "${files[@]}" > SHA256SUMS
           if gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release upload "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" ./*
+            gh release upload "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" "${files[@]}" SHA256SUMS
           else
-            gh release create "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --verify-tag --draft --generate-notes --title "dmt $RELEASE_TAG" ./*
+            gh release create "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --verify-tag --draft --generate-notes --title "dmt $RELEASE_TAG" "${files[@]}" SHA256SUMS
           fi
