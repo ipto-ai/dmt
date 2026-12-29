@@ -176,6 +176,22 @@ test("buyer walkthrough: sample offer, renamed copy and one-byte change", async 
   assert.equal(listing.license, "Research only");
 });
 
+// Records current behaviour, not a goal: JSON.parse drops a fraction too small
+// for a JavaScript number before offer() sees it. If a stricter check on the
+// raw file is added, update this and docs/buyer-walkthrough.md (#79).
+test("offer import checks usdCents after JSON.parse, not the original digits", async () => {
+  const text = await readFile("examples/observations-offer.json", "utf8");
+  const read = (price) => {
+    const edited = text.replace('"usdCents": 1200', `"usdCents": ${price}`);
+    assert(edited.includes(`"usdCents": ${price},`));
+    return offer(JSON.parse(edited)).usdCents;
+  };
+  for (const price of ["1200", "1200.0", "1.2e3", "1200.00000000000000001"])
+    assert.equal(read(price), 1200, price);
+  for (const price of ["1200.5", "1200.000000000001", '"1200"'])
+    assert.throws(() => read(price), /Invalid DMT offer or price/, price);
+});
+
 test("terms count shares the offer limit and announces only near it", () => {
   const listing = (n) =>
     offer({
