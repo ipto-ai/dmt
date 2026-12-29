@@ -4,6 +4,10 @@ use mullama::{Context, ContextParams, Model};
 use std::sync::Arc;
 mod local_ai;
 mod mobile;
+#[path = "../../packages/ipto-network-sdk/network.rs"]
+mod network;
+#[path = "../../packages/ipto-network-sdk/network_desktop.rs"]
+mod network_desktop;
 mod storage;
 
 fn advice_prompt(stats: &serde_json::Value) -> Result<String, String> {
@@ -96,7 +100,9 @@ async fn save_recovery(data: String) -> Result<(), String> {
 fn main() {
     tauri::Builder::default()
         .manage(mobile::Session::default())
+        .manage(network_desktop::Connection::default())
         .invoke_handler(tauri::generate_handler![
+            network_desktop::network,
             local_ai::ai_models,
             local_ai::ai_advice,
             local_ai::ai_link,

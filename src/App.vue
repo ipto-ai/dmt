@@ -2,9 +2,11 @@
 import { computed, nextTick, ref, onMounted, watch } from "vue";
 import "./local-ai.js";
 import "./local-ai.css";
+import "./supplier-network.js";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import {
   Database,
+  Network,
   Settings,
   Tags,
   ShieldCheck,
@@ -62,8 +64,10 @@ const tabs = [
   "Mobile",
   "Storage",
   "Settings",
+  "Network",
 ];
 const ai = ref(null);
+const network = ref(null);
 const runtime = ref("embedded");
 function syncRuntime() {
   runtime.value = ai.value.runtime;
@@ -71,6 +75,7 @@ function syncRuntime() {
 }
 onMounted(() => {
   ai.value.invoke = invoke;
+  if (isTauri()) network.value.invoke = invoke;
   syncRuntime();
 });
 const connected = ref(false);
@@ -144,11 +149,29 @@ async function replaceWorkspace(next) {
   ai.value.querySelector("#ai-prompt").value = "";
 }
 function go(index) {
+  if (page.value === 6 && index !== 6) network.value.pause();
   if (index === 5)
     ai.value.showClients(current.value && statistics(current.value));
   page.value = index;
   error.value = notice.value = "";
   query.value = "";
+}
+function findDemand() {
+  const file = current.value;
+  const modality = /\.csv$/i.test(file.name)
+    ? "tabular"
+    : { Photo: "image", Audio: "speech", Video: "video", Text: "text" }[
+        kind(file.name)
+      ] || "other";
+  const [volume, unit] = file.count
+    ? [file.count, "rows"]
+    : file.seconds
+      ? [file.seconds, "seconds"]
+      : file.lines
+        ? [file.lines, "lines"]
+        : [1, modality === "image" ? "image" : "file"];
+  go(6);
+  network.value.suggest(modality, volume, unit);
 }
 async function run(fn) {
   if (busy.value) return;
@@ -297,7 +320,7 @@ function remove(item) {
       :disabled="busy || connected"
     >
       <component
-        :is="[Database, Tags, ShieldCheck, Smartphone, HardDrive, Settings][i]"
+        :is="[Database, Tags, ShieldCheck, Smartphone, HardDrive, Settings, Network][i]"
       />{{ label }}
       <b v-if="i < 2">{{ i ? offers.length : files.length }}</b>
     </button>
@@ -317,7 +340,7 @@ function remove(item) {
       <PanelsTopLeft /> Workspace <ChevronRight />
       <strong>{{ tabs[page] }}</strong><span class="spacer"></span
       ><span class="badge"
-        ><ShieldCheck /> {{ connected ? "Mobile session" : "Local only" }}</span
+        ><ShieldCheck /> {{ page === 6 ? "IPTO Network" : connected ? "Mobile session" : "Local only" }}</span
       >
       <WindowControls />
     </header>
@@ -333,6 +356,7 @@ function remove(item) {
                 "Mobile companion",
                 "Local storage",
                 "Settings",
+                "Network",
               ][page]
             }}
           </h1>
@@ -345,6 +369,7 @@ function remove(item) {
                 "Receive photos, videos, messages and files over Tailscale or a trusted LAN.",
                 "Manage the records DMT keeps on this device.",
                 "Choose how to review dataset statistics. File contents stay out of AI requests.",
+                "Manage supplier listings and requests separately from your local offers.",
               ][page]
             }}
           </p>
@@ -367,6 +392,11 @@ function remove(item) {
       <p role="status" :class="{ error }">
         {{ busy ? "Working locally…" : error || notice }}
       </p>
+      <component
+        :is="'supplier-network'"
+        ref="network"
+        v-show="page === 6"
+      />
       <component
         :is="'local-ai-settings'"
         ref="ai"
@@ -418,6 +448,9 @@ function remove(item) {
                   <button @click="review" :disabled="busy">
                     <Sparkles />
                     {{ runtime === "clowd" ? "Clowd" : "Mullama" }} review
+                  </button>
+                  <button @click="findDemand" :disabled="busy">
+                    <Network /> Find matching demand
                   </button>
                 </div>
               </div>

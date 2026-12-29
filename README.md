@@ -61,6 +61,16 @@ The score is the rounded arithmetic mean of three percentages: filled cells with
 The score says nothing about accuracy, representativeness, ownership or market value. A complete table can still contain incorrect data.
 </details>
 
+## Supplier Network
+
+In [desktop builds from source](#development), **Library → Find matching demand** suggests a modality and volume for the selected file. For example, the sample CSV suggests tabular data and four rows. The suggestion stays local and puts matching modalities first among the requests available to your business. Open **Network** directly to start without a file.
+
+1. **Connect to Network** checks your session. If prompted, enter the displayed code in the official workspace in your browser and approve only your own device. Cancel or leave the page to stop waiting. Local tools work offline; startup and imports never sign you in.
+2. Check **Profile** and **Matches**. Choose **Use in listing** or **New listing**, correct the suggestions and preview exactly what you intend to share. **Create draft** sends those fields to your IPTO workspace. Under **Listings**, check the saved draft and choose **Submit for review** separately. Finish edits in the browser.
+3. Open a request to preview a response with an optional listing and price. Track **Responses**, **Drives**, **Offers** and **Orders**. **Refresh** checks for offers and shows an in-app alert. Follow the workspace links to act on invitations, offers or orders. **Sign out** disconnects this desktop session.
+
+Network listings are separate from local DMT offers. The page never attaches files, filenames, paths, fingerprints or quality reports. Keep sensitive details and samples out of the text you enter.
+
 ## Prepare the delivery from The Data Merchants
 
 In [Chapter 9 of *The Data Merchants*](https://github.com/ipto-ai/the-data-merchants#try-chapter-9-with-the-tools), a lab needs to know which version of an accountant's work it received. Try the contributor's side with the [fictional finance CSV](https://github.com/ipto-ai/RL-studio/blob/v0.1.0-alpha.2/examples/finance.csv). Use **Download raw file**, then import it into **Library**.
@@ -164,8 +174,8 @@ The first build downloads dependencies and compiles [Mullama](https://github.com
 
 | Command | Purpose |
 | --- | --- |
-| `npm run web` | Preview the UI on localhost. Native dialogs, mobile sessions and inference require Tauri. |
-| `npm test` | Test scoring, fingerprinting and the offer contract |
+| `npm run web` | Preview the UI on localhost. Network access, native dialogs, mobile sessions and inference require Tauri. |
+| `npm test` | Test scoring, fingerprinting, the offer contract and the mocked supplier UI in installed Chrome |
 | `npm run build:web` | Build the webview assets |
 | `npm run screenshots` | Exercise the built UI in installed Chrome and regenerate these screenshots with synthetic data |
 | `npm run demo` | Record the captioned import-to-verification demo with the sample CSV to `docs/demo.webm` (re-encoded with `ffmpeg` when installed) |

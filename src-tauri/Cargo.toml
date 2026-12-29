@@ -18,7 +18,8 @@ tempfile = "3"
 sha2 = "0.10"
 dirs = "7"
 open = "5"
-reqwest = { version = "0.13", default-features = false, features = ["json"] }
+reqwest = { version = "0.13", default-features = false, features = ["json", "native-tls"] }
+keyring = { version = "3.6", features = ["apple-native", "windows-native", "sync-secret-service", "crypto-rust", "vendored"] }
 serde_json = "1"
 tauri = { version = "2", features = [] }
 rfd = "0.15"
