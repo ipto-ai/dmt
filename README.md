@@ -30,13 +30,13 @@ For example, a coastal research team can send field notes from a phone, check a 
 
 ## First run
 
-Download **2.0.0-alpha.2** for your desktop. These installers are unsigned. Check the [SHA-256 checksums](https://github.com/ipto-ai/dmt/releases/download/v2.0.0-alpha.2/SHA256SUMS) before installing.
+Download **2.0.0-alpha.3** for your desktop. These installers are unsigned. Check the [SHA-256 checksums](https://github.com/ipto-ai/dmt/releases/download/v2.0.0-alpha.3/SHA256SUMS) and read the [workspace migration notes](https://github.com/ipto-ai/dmt/releases/tag/v2.0.0-alpha.3) before installing.
 
 | Platform | Installer |
 | --- | --- |
-| Windows x64 | [EXE](https://github.com/ipto-ai/dmt/releases/download/v2.0.0-alpha.2/windows-x64-dmt_2.0.0-alpha.2_x64-setup.exe) · [MSI](https://github.com/ipto-ai/dmt/releases/download/v2.0.0-alpha.2/windows-x64-dmt_2.0.0-alpha.2_x64_en-US.msi) |
-| macOS | [Apple Silicon](https://github.com/ipto-ai/dmt/releases/download/v2.0.0-alpha.2/macos-arm64-dmt_2.0.0-alpha.2_aarch64.dmg) · [Intel](https://github.com/ipto-ai/dmt/releases/download/v2.0.0-alpha.2/macos-x64-dmt_2.0.0-alpha.2_x64.dmg) |
-| Linux x64 | [AppImage](https://github.com/ipto-ai/dmt/releases/download/v2.0.0-alpha.2/linux-x64-dmt_2.0.0-alpha.2_amd64.AppImage) · [Debian package](https://github.com/ipto-ai/dmt/releases/download/v2.0.0-alpha.2/linux-x64-dmt_2.0.0-alpha.2_amd64.deb) |
+| Windows x64 | [EXE](https://github.com/ipto-ai/dmt/releases/download/v2.0.0-alpha.3/windows-x64-dmt_2.0.0-alpha.3_x64-setup.exe) · [MSI](https://github.com/ipto-ai/dmt/releases/download/v2.0.0-alpha.3/windows-x64-dmt_2.0.0-alpha.3_x64_en-US.msi) |
+| macOS | [Apple Silicon](https://github.com/ipto-ai/dmt/releases/download/v2.0.0-alpha.3/macos-arm64-dmt_2.0.0-alpha.3_aarch64.dmg) · [Intel](https://github.com/ipto-ai/dmt/releases/download/v2.0.0-alpha.3/macos-x64-dmt_2.0.0-alpha.3_x64.dmg) |
+| Linux x64 | [AppImage](https://github.com/ipto-ai/dmt/releases/download/v2.0.0-alpha.3/linux-x64-dmt_2.0.0-alpha.3_amd64.AppImage) · [Debian package](https://github.com/ipto-ai/dmt/releases/download/v2.0.0-alpha.3/linux-x64-dmt_2.0.0-alpha.3_amd64.deb) |
 
 1. Open dmt or [build from source](#development), then choose **Import files**. Try the included [sample CSV](examples/observations.csv).
 2. Select a file to inspect its size, available measurements and SHA-256 fingerprint. Byte-identical imports share one library entry.
@@ -151,15 +151,15 @@ With Node.js 22+, install directly from the public release. No GitHub login is r
 
 ```sh
 # @ipto-ai/dmt downloads and verifies an installer without running it.
-npm install -g https://github.com/ipto-ai/dmt/releases/download/v2.0.0-alpha.2/ipto-ai-dmt-2.0.0-alpha.2.tgz
+npm install -g https://github.com/ipto-ai/dmt/releases/download/v2.0.0-alpha.3/ipto-ai-dmt-2.0.0-alpha.3.tgz
 dmt --help
 dmt
 
 # @ipto-ai/dmt-profile exports assess, offer and matches for JavaScript projects.
-npm install https://github.com/ipto-ai/dmt/releases/download/v2.0.0-alpha.2/ipto-ai-dmt-profile-2.0.0-alpha.2.tgz
+npm install https://github.com/ipto-ai/dmt/releases/download/v2.0.0-alpha.3/ipto-ai-dmt-profile-2.0.0-alpha.3.tgz
 ```
 
-[Package checksums](https://github.com/ipto-ai/dmt/releases/download/v2.0.0-alpha.2/npm-SHA256SUMS) · [Profiling example](packages/dmt-profile/README.md)
+[Package checksums](https://github.com/ipto-ai/dmt/releases/download/v2.0.0-alpha.3/npm-SHA256SUMS) · [Profiling example](packages/dmt-profile/README.md)
 
 ## Development
 
