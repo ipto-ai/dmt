@@ -30,6 +30,19 @@ The exported JSON matches `examples/observations-offer.json`:
 
 It holds no filename, path or file contents.
 
+`usdCents` is the price in whole US cents, so `1200` means $12.00. If you write an offer by hand or with a script, use a plain whole number from `1` to `999999999`.
+
+The desktop reads the file with JavaScript's `JSON.parse`, then checks the resulting number, not the original digits:
+
+| `usdCents` in the file   | Desktop                                                                         |
+| ------------------------ | ------------------------------------------------------------------------------- |
+| `1200`                   | Accepted as 1200                                                                |
+| `1200.0` or `1.2e3`      | Accepted as 1200, the same value                                                |
+| `1200.5`                 | Refused, not a whole cent                                                       |
+| `1200.00000000000000001` | Accepted as 1200, the fraction is too small for a JavaScript number and is lost |
+
+[dmt-cli](https://github.com/ipto-ai/dmt-cli) checks the original digits and refuses the last one. A stricter check on the desktop is still open in [#79](https://github.com/ipto-ai/dmt/issues/79).
+
 ## 2. Prepare the deliveries (buyer side)
 
 Make a renamed copy and a copy with one changed byte:
