@@ -3,6 +3,7 @@
   <h1>dmt</h1>
   <p><strong>Collect data from your devices, check its quality and decide what to license.</strong></p>
   <p>Created by <strong>IPTO</strong> · <a href="LICENSE">MIT licensed</a></p>
+  <p><strong><a href="https://ipto-ai.github.io/dmt-mobile/">Try it in your browser</a></strong>: check a CSV on your own device, with no account or install.</p>
   <p>
     <a href="#first-run">First run</a> ·
     <a href="#storage-and-migration">Storage and backups</a> ·
